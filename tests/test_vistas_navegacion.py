@@ -12,7 +12,7 @@ from tests.laboratorios import crear_laboratorios
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESTATICOS = os.path.join(RAIZ, "views", "static")
-JS = [os.path.join(ESTATICOS, n) for n in ("comun.js", "sellalo.js", "rubrica.js", "ataques.js", "auditoria.js", "app.js")]
+JS = [os.path.join(ESTATICOS, n) for n in ("comun.js", "pasos.js", "sellalo.js", "rubrica.js", "ataques.js", "auditoria.js", "app.js")]
 VISTAS = {"/": "nodo", "/rubrica": "rubrica", "/ataques": "ataques", "/auditoria": "auditoria", "/simulador": "simulador"}
 
 
@@ -134,8 +134,8 @@ def test_nodo_ya_no_contiene_la_seccion_de_ataques(nodo):
 def test_barra_del_nodo_tiene_grupo_verificacion_y_no_seguridad(nodo):
     html = nodo.get("/").get_data(as_text=True)
     textos = re.findall(r'data-grupo="\w+" data-secciones="[^"]*">([^<]+)<', html)
-    assert len(textos) == 5 and "Verificación" in textos and "Seguridad" not in textos
-    assert '<option value="seccion-verificacion">Verificación</option>' in html
+    assert textos == ["1–2 Preparar", "3–4 Sellar", "5–7 Minar", "8–9 Comprobar", "10 Cuentas"] and "Seguridad" not in textos
+    assert '<option value="seccion-verificacion">9 · Verificación</option>' in html
 
 
 def test_ataques_js_sin_innerhtml_ni_localstorage():

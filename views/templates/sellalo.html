@@ -15,31 +15,38 @@
 
 <nav class="grupos" aria-label="Ir a una parte del nodo">
   <ul class="grupos-lista">
-    <li><a href="#seccion-identidad" data-grupo="identidad" data-secciones="identidad red consenso">Identidad y red</a></li>
-    <li><a href="#seccion-sellar" data-grupo="sellos" data-secciones="sellar firmas prioridad">Sellos</a></li>
-    <li><a href="#seccion-minado" data-grupo="cadena" data-secciones="minado cadena">Minado y cadena</a></li>
-    <li><a href="#seccion-verificacion" data-grupo="seguridad" data-secciones="verificacion">Verificación</a></li>
-    <li><a href="#seccion-cuentas" data-grupo="cuentas" data-secciones="cuentas">Cuentas</a></li>
+    <li><a href="#seccion-identidad" data-grupo="preparar" data-secciones="identidad red">1–2 Preparar</a></li>
+    <li><a href="#seccion-sellar" data-grupo="sellar" data-secciones="sellar firmas">3–4 Sellar</a></li>
+    <li><a href="#seccion-minado" data-grupo="minar" data-secciones="minado cadena consenso">5–7 Minar</a></li>
+    <li><a href="#seccion-prioridad" data-grupo="comprobar" data-secciones="prioridad verificacion">8–9 Comprobar</a></li>
+    <li><a href="#seccion-cuentas" data-grupo="cuentas" data-secciones="cuentas">10 Cuentas</a></li>
   </ul>
   <label class="grupos-select">
     <span class="sr-only">Ir a…</span>
     <select id="ir-a" aria-label="Ir a…">
       <option value="">Ir a…</option>
-      <option value="seccion-identidad">Identidad y red</option>
-      <option value="seccion-sellar">Sellos</option>
-      <option value="seccion-minado">Minado y cadena</option>
-      <option value="seccion-verificacion">Verificación</option>
-      <option value="seccion-cuentas">Cuentas</option>
+      <option value="seccion-identidad">1 · Identidad</option>
+      <option value="seccion-red">2 · Red</option>
+      <option value="seccion-sellar">3 · Sellar documento</option>
+      <option value="seccion-firmas">4 · Co-firmas</option>
+      <option value="seccion-minado">5 · Pendientes y minado</option>
+      <option value="seccion-cadena">6 · Cadena</option>
+      <option value="seccion-consenso">7 · Consenso</option>
+      <option value="seccion-prioridad">8 · Prioridad y certificado</option>
+      <option value="seccion-verificacion">9 · Verificación</option>
+      <option value="seccion-cuentas">10 · Cuentas y bitácora</option>
     </select>
   </label>
 </nav>
 
+<div class="pagina">
 <main id="app">
   <div id="banda" class="sync-banner" role="status" aria-live="polite" hidden></div>
 
   <!-- 1 · Identidad -->
   <section class="card" id="seccion-identidad" aria-labelledby="t-identidad">
-    <h2 id="t-identidad">Identidad</h2>
+    <h2 id="t-identidad"><span class="step" aria-hidden="true">1</span><span class="sr-only">Paso 1: </span>Identidad</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Escribe la contraseña de tu laboratorio para poder firmar y conectarte.</p>
     <p class="section-hint">La clave privada de este laboratorio está cifrada en disco. Desbloquéala para firmar sellos, minar y conectarte a la red.</p>
     <form id="form-desbloquear" class="form form-grid">
       <label>Contraseña del laboratorio
@@ -60,7 +67,8 @@
 
   <!-- 2 · Red -->
   <section class="card" id="seccion-red" aria-labelledby="t-red">
-    <h2 id="t-red">Red</h2>
+    <h2 id="t-red"><span class="step" aria-hidden="true">2</span><span class="sr-only">Paso 2: </span>Red</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Conecta tu nodo con los otros laboratorios: comparte tu IP y puerto y agrega los suyos.</p>
     <p class="section-hint">Comparte tu IP y tu puerto P2P con los otros laboratorios; ellos harán lo mismo contigo.</p>
     <div class="grid-2 inner-grid consistencia-fila">
       <div id="consistencia" class="consistencia" role="status"><p class="muted small">R5 · Consistencia: esperando datos…</p></div>
@@ -92,27 +100,10 @@
     </div>
   </section>
 
-  <!-- R4 · Consenso -->
-  <section class="card" id="seccion-consenso" aria-labelledby="t-consenso">
-    <h2 id="t-consenso">R4 · Consenso</h2>
-    <p class="section-hint" id="consenso-regla">Regla: gana la cadena válida con más trabajo acumulado.</p>
-    <div class="grid-2 inner-grid">
-      <div>
-        <h3 class="subhead">Dificultad y trabajo acumulado</h3>
-        <p class="small">Dificultad vigente de la red (génesis o último ajuste co-firmado): <strong class="mono" id="cons-dif">–</strong></p>
-        <div id="cons-trabajo" class="barras"></div>
-        <dl class="kv" id="cons-contadores"></dl>
-      </div>
-      <div>
-        <h3 class="subhead">Reorganizaciones <span class="count" id="reorg-count">0</span></h3>
-        <ul class="tx-list" id="reorg-lista"></ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3 · Sellar -->
+  <!-- 3 · Sellar documento -->
   <section class="card" id="seccion-sellar" aria-labelledby="t-sellar">
-    <h2 id="t-sellar">Sellar documento</h2>
+    <h2 id="t-sellar"><span class="step" aria-hidden="true">3</span><span class="sr-only">Paso 3: </span>Sellar documento</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Elige el archivo, escribe título e investigador, marca a los co-autores y pulsa «Firmar y proponer sello».</p>
     <p class="section-hint">Sólo el hash SHA-256 del documento sale de tu PC; el contenido nunca se guarda ni se transmite.</p>
     <form id="form-sello" class="form form-grid form-sello" autocomplete="off">
       <label class="campo-archivo"><span class="lbl">Documento</span>
@@ -139,7 +130,8 @@
 
   <!-- 4 · Co-firmas -->
   <section class="card" id="seccion-firmas" aria-labelledby="t-firmas">
-    <h2 id="t-firmas">Co-firmas</h2>
+    <h2 id="t-firmas"><span class="step" aria-hidden="true">4</span><span class="sr-only">Paso 4: </span>Co-firmas</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Revisa si tus co-autores ya firmaron; si alguien te pidió firma, aquí la das.</p>
     <p class="section-hint">Un sello multifirma entra a pendientes cuando junta tantas firmas como su umbral.</p>
     <div class="grid-2 inner-grid">
       <div>
@@ -153,40 +145,12 @@
     </div>
   </section>
 
-  <!-- 7 · Prioridad y certificado -->
-  <section class="card" id="seccion-prioridad" aria-labelledby="t-prioridad">
-    <h2 id="t-prioridad">Prioridad y certificado</h2>
-    <p class="section-hint">Averigua quién selló un documento primero. La prioridad es del sello más antiguo en la cadena.</p>
-    <div class="grid-2 inner-grid">
-      <div>
-        <h3 class="subhead">Consultar un documento</h3>
-        <form id="form-prioridad" class="form" autocomplete="off">
-          <label>Documento<input id="in-prio-archivo" name="archivo" type="file"></label>
-          <label>o pega su hash SHA-256<input id="in-prio-hash" name="doc_hash" type="text" class="mono" maxlength="64" placeholder="64 caracteres hexadecimales" spellcheck="false"></label>
-          <div class="row-buttons">
-            <button class="btn" type="submit" id="btn-prio">Consultar</button>
-            <button class="btn btn-ghost" type="button" id="btn-cert" disabled>Descargar certificado</button>
-          </div>
-        </form>
-        <div id="prio-resultado" class="resultado" hidden></div>
-      </div>
-      <div>
-        <h3 class="subhead">Verificar un certificado</h3>
-        <form id="form-verificar" class="form" autocomplete="off">
-          <label>Certificado (.json)<input id="in-ver-cert" name="certificado" type="file" accept=".json,application/json" required></label>
-          <label>Documento original (opcional)<input id="in-ver-doc" name="documento" type="file"></label>
-          <button class="btn" type="submit" id="btn-verificar">Verificar</button>
-        </form>
-        <div id="ver-resultado" class="resultado" hidden></div>
-      </div>
-    </div>
-  </section>
-
   <!-- 5 · Pendientes y minado -->
   <section class="card" id="seccion-minado" aria-labelledby="t-minado">
     <div class="section-head">
       <div>
-        <h2 id="t-minado">Pendientes y minado</h2>
+        <h2 id="t-minado"><span class="step" aria-hidden="true">5</span><span class="sr-only">Paso 5: </span>Pendientes y minado</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Cuando el sello junta las firmas necesarias, inicia el minado para meterlo en un bloque.</p>
         <p class="section-hint">Minado real con prueba de trabajo: esta PC busca el nonce y difunde el bloque a los pares.</p>
       </div>
       <span class="badge badge-idle" id="minado-badge">detenido</span>
@@ -250,14 +214,65 @@
 
   <!-- 6 · Cadena -->
   <section class="card" id="seccion-cadena" aria-labelledby="t-cadena">
-    <h2 id="t-cadena">Cadena</h2>
+    <h2 id="t-cadena"><span class="step" aria-hidden="true">6</span><span class="sr-only">Paso 6: </span>Cadena</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Mira los bloques ya minados y comprueba que tu sello quedó dentro.</p>
     <p class="section-hint">Últimos bloques (el más nuevo arriba). Abre un bloque para ver sus transacciones.</p>
     <div id="cadena" class="bloques"></div>
   </section>
 
-  <!-- R2 · Verificación -->
+  <!-- 7 · R4 · Consenso -->
+  <section class="card" id="seccion-consenso" aria-labelledby="t-consenso">
+    <h2 id="t-consenso"><span class="step" aria-hidden="true">7</span><span class="sr-only">Paso 7: </span>R4 · Consenso</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Revisa que tu cadena coincide con la de los demás laboratorios (no necesitas hacer nada).</p>
+    <p class="section-hint" id="consenso-regla">Regla: gana la cadena válida con más trabajo acumulado.</p>
+    <div class="grid-2 inner-grid">
+      <div>
+        <h3 class="subhead">Dificultad y trabajo acumulado</h3>
+        <p class="small">Dificultad vigente de la red (génesis o último ajuste co-firmado): <strong class="mono" id="cons-dif">–</strong></p>
+        <div id="cons-trabajo" class="barras"></div>
+        <dl class="kv" id="cons-contadores"></dl>
+      </div>
+      <div>
+        <h3 class="subhead">Reorganizaciones <span class="count" id="reorg-count">0</span></h3>
+        <ul class="tx-list" id="reorg-lista"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · Prioridad y certificado -->
+  <section class="card" id="seccion-prioridad" aria-labelledby="t-prioridad">
+    <h2 id="t-prioridad"><span class="step" aria-hidden="true">8</span><span class="sr-only">Paso 8: </span>Prioridad y certificado</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Consulta tu documento y descarga el certificado que prueba que lo sellaste primero.</p>
+    <p class="section-hint">Averigua quién selló un documento primero. La prioridad es del sello más antiguo en la cadena.</p>
+    <div class="grid-2 inner-grid">
+      <div>
+        <h3 class="subhead">Consultar un documento</h3>
+        <form id="form-prioridad" class="form" autocomplete="off">
+          <label>Documento<input id="in-prio-archivo" name="archivo" type="file"></label>
+          <label>o pega su hash SHA-256<input id="in-prio-hash" name="doc_hash" type="text" class="mono" maxlength="64" placeholder="64 caracteres hexadecimales" spellcheck="false"></label>
+          <div class="row-buttons">
+            <button class="btn" type="submit" id="btn-prio">Consultar</button>
+            <button class="btn btn-ghost" type="button" id="btn-cert" disabled>Descargar certificado</button>
+          </div>
+        </form>
+        <div id="prio-resultado" class="resultado" hidden></div>
+      </div>
+      <div>
+        <h3 class="subhead">Verificar un certificado</h3>
+        <form id="form-verificar" class="form" autocomplete="off">
+          <label>Certificado (.json)<input id="in-ver-cert" name="certificado" type="file" accept=".json,application/json" required></label>
+          <label>Documento original (opcional)<input id="in-ver-doc" name="documento" type="file"></label>
+          <button class="btn" type="submit" id="btn-verificar">Verificar</button>
+        </form>
+        <div id="ver-resultado" class="resultado" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · R2 · Verificación de integridad -->
   <section class="card" id="seccion-verificacion" aria-labelledby="t-verificacion">
-    <h2 id="t-verificacion">R2 · Verificación de integridad</h2>
+    <h2 id="t-verificacion"><span class="step" aria-hidden="true">9</span><span class="sr-only">Paso 9: </span>R2 · Verificación de integridad</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Comprueba que nadie alteró tu copia de la cadena (opcional).</p>
     <p class="section-hint">Recalcula en tu nodo cada comprobación de cada bloque y transacción. También puedes alterar una <strong>copia</strong> para ver qué comprobación la rechaza.</p>
     <div class="grid-2 inner-grid">
       <div>
@@ -274,9 +289,10 @@
     <div id="verif-resultado" class="verif-resultado" aria-live="polite"></div>
   </section>
 
-  <!-- 9 · Cuentas y bitácora -->
+  <!-- 10 · Cuentas y bitácora -->
   <section class="card" id="seccion-cuentas" aria-labelledby="t-cuentas">
-    <h2 id="t-cuentas">Cuentas y bitácora</h2>
+    <h2 id="t-cuentas"><span class="step" aria-hidden="true">10</span><span class="sr-only">Paso 10: </span>Cuentas y bitácora</h2>
+    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Consulta tus créditos y el historial de lo que ha pasado en el nodo.</p>
     <div class="grid-2 inner-grid">
       <div>
         <h3 class="subhead">Créditos por laboratorio</h3>
@@ -299,8 +315,109 @@
 
 </main>
 
+<div class="pasos-fondo" id="pasos-fondo" hidden></div>
+<aside class="pasos-barra" id="pasos-barra" aria-label="Pasos para sellar tu cuaderno">
+  <div class="pasos-cab">
+    <h2 class="pasos-titulo" id="pasos-titulo">Sellar tu cuaderno</h2>
+    <button type="button" class="btn btn-ghost btn-small pasos-cerrar" id="pasos-cerrar" aria-label="Cerrar la lista de pasos">Cerrar</button>
+  </div>
+  <div class="pasos-progreso" id="pasos-progreso" role="progressbar" aria-labelledby="pasos-titulo" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0"><span id="pasos-relleno"></span></div>
+  <p class="pasos-resumen" id="pasos-resumen" aria-live="polite">Te faltan 9 pasos</p>
+  <p class="pasos-sigue small" id="pasos-sigue" hidden>
+    <span>Siguiendo: <strong id="pasos-sigue-titulo"></strong></span>
+    <button type="button" class="btn btn-ghost btn-small" id="pasos-otra">Empezar otra entrada</button>
+  </p>
+  <ol class="pasos-lista" id="pasos-lista">
+      <li class="paso paso-pendiente" id="paso-desbloquear" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">1.</span> Desbloquear el nodo <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-identidad">Ir a §1</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-conectar" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">2.</span> Conectarte con otros laboratorios <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-red">Ir a §2</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-documento" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">3.</span> Elegir documento, título e investigador <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-sellar">Ir a §3</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-autores" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">4.</span> Elegir autores y umbral de firmas <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-sellar">Ir a §3</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-proponer" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">5.</span> Proponer el sello <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-sellar">Ir a §3</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-firmas" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">6.</span> Reunir las firmas de los co-autores <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-firmas">Ir a §4</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-minar" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">7.</span> Minar el bloque <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-minado">Ir a §5</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-replicar" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">8.</span> Replicarlo en la red <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-cadena">Ir a §6</a>
+        </div>
+      </li>
+      <li class="paso paso-pendiente" id="paso-certificado" data-estado="pendiente">
+        <span class="paso-icono" aria-hidden="true">○</span>
+        <div class="paso-cuerpo">
+          <p class="paso-titulo"><span class="paso-n">9.</span> Descargar el certificado <span class="sr-only paso-estado-txt">(pendiente)</span></p>
+          <p class="paso-detalle small"></p>
+          <p class="paso-ayuda small muted"></p>
+          <a class="paso-ir small" href="#seccion-prioridad">Ir a §8</a>
+        </div>
+      </li>
+  </ol>
+</aside>
+</div>
+
+<button type="button" class="pasos-flotante" id="pasos-flotante" aria-expanded="false" aria-controls="pasos-barra">Pasos: <span id="pasos-flotante-n">0/9</span></button>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='comun.js') }}"></script>
+<script src="{{ url_for('static', filename='pasos.js') }}"></script>
 <script src="{{ url_for('static', filename='sellalo.js') }}"></script>
 </body>
 </html>

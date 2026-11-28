@@ -335,6 +335,7 @@
     renderEncabezado(e); renderBanda(e); renderRed(e); renderFormularios(e); renderFirmas(e);
     renderDificultad(e); renderMinado(e); renderCadena(e); renderCuentas(e); renderBitacora(e); renderBotones(e);
     renderConsistencia(e); renderPersistencia(e); renderConsenso(e);
+    if (window.Pasos) window.Pasos.actualizar(e);
   }
 
   // ---------------------------------------------------------------- sondeo
@@ -387,6 +388,7 @@
     const f = ev.currentTarget;
     const fd = new FormData();
     const archivo = $("#in-sello-archivo").files[0];
+    const tituloSello = $("#in-sello-titulo").value;
     if (archivo) fd.append("archivo", archivo);
     fd.append("titulo", $("#in-sello-titulo").value);
     fd.append("investigador", $("#in-sello-inv").value);
@@ -394,6 +396,7 @@
     document.querySelectorAll("#autores-lista input:checked").forEach((i) => fd.append("autores", i.value));
     enviar($("#btn-sellar"), "/sellos", { metodo: "POST", form: fd }, (d) => {
       const s = d.sello || {};
+      if (window.Pasos) window.Pasos.seguir({ id: s.id, doc_hash: s.doc_hash, titulo: tituloSello });
       const box = $("#sello-resultado");
       box.className = "resultado ok";
       box.replaceChildren(
@@ -458,7 +461,7 @@
     if (!/^[0-9a-f]{64}$/.test(hash)) { toast("Consulta primero el documento para conocer su hash.", "error"); return; }
     btn.disabled = true;
     try {
-      const r = await fetch(`${API}/certificado/${hash}`);
+      const r = await fetch(`${window.Sellalo.API}/certificado/${hash}`);
       if (!r.ok) {
         let d = {}; try { d = await r.json(); } catch { /* sin JSON */ }
         toast(d.error || "No se pudo generar el certificado.", "error");
@@ -468,6 +471,7 @@
       const a = h("a", { href: url, download: `certificado-${hash.slice(0, 8)}.json` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
+      if (window.Pasos) window.Pasos.certificadoDescargado(hash);
       toast("Certificado descargado.", "ok");
     } catch { toast("No se pudo contactar con el nodo.", "error"); } finally { btn.disabled = false; }
   });
