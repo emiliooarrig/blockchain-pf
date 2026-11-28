@@ -64,7 +64,8 @@
       : f.campos > 0 ? P("curso", `${f.campos} de 3 datos`, "Completa el archivo, el título y el investigador.")
       : P("pendiente", "", "Elige el archivo y escribe título e investigador."));
     p.push(seg ? P("hecho", "", "Autores y umbral enviados.")
-      : f.umbralOk ? P("hecho", `${f.u} de ${f.n}`, "Firmas necesarias frente a autores marcados.")
+      : f.umbralOk && f.campos === 3 ? P("hecho", `${f.u} de ${f.n}`, "Firmas necesarias frente a autores marcados.")
+      : f.umbralOk ? P("curso", `${f.u} de ${f.n}`, "Revisa los autores y cuántas firmas necesitas; se confirma al completar el paso 3.")
       : P("pendiente", `${f.u || 0} de ${f.n}`, "El umbral debe estar entre 1 y el número de autores marcados."));
     p.push(seg ? P("hecho", "", "Sello propuesto en esta sesión.")
       : P("pendiente", "", "Pulsa «Firmar y proponer sello»."));
@@ -128,6 +129,7 @@
     try {
       const fd = new FormData();
       fd.append("doc_hash", seg.doc_hash);
+      fd.append("seguimiento", "1");   // consulta automática de la barra: no cuenta como consulta del usuario
       const r = await api("/prioridad", { metodo: "POST", form: fd });
       if (r.ok && seg) { prio = r.data; prellenar(); }
     } finally { consultando = false; render(); }

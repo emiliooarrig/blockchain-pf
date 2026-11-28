@@ -618,7 +618,10 @@ def prioridad():
     doc_hash = _doc_hash(d)
     ctx = _ctx()
     sellos = ctx.nodo.prioridad(doc_hash)
-    ctx.contar("prioridad_consultas")
+    # La barra «Sellar tu cuaderno» consulta sola el sello que sigue: eso no es una consulta del usuario y no debe
+    # contar como evidencia del recorrido (R7) en la rúbrica.
+    if str(d.get("seguimiento", "")).strip() not in ("1", "true"):
+        ctx.contar("prioridad_consultas")
     mensaje = (f"El documento tiene {len(sellos)} sello(s); la prioridad es del más antiguo (bloque "
                f"#{sellos[0]['numero']})." if sellos else "El documento no está sellado en esta cadena.")
     return _ok(mensaje, doc_hash=doc_hash, sellos=sellos)

@@ -267,3 +267,15 @@ def test_detalle_de_bloque(desbloqueado):
     assert c.get("/api/sellalo/bloques/0").get_json()["bloque"]["numero"] == 0
     for ruta in ("/api/sellalo/bloques/99", "/api/sellalo/bloques/-1", "/api/sellalo/bloques/x"):
         assert c.get(ruta).status_code in (400, 404)
+
+
+def test_consulta_de_seguimiento_no_cuenta_como_consulta_de_prioridad(nodo):
+    """La barra «Sellar tu cuaderno» consulta sola /prioridad; eso no debe inflar la evidencia de la rúbrica."""
+    c = nodo
+    base = estado(c)["sesion"]["prioridad_consultas"]
+    hash_x = "ab" * 32
+    assert c.post("/api/sellalo/prioridad", data={"doc_hash": hash_x, "seguimiento": "1"},
+                  content_type="multipart/form-data").status_code == 200
+    assert estado(c)["sesion"]["prioridad_consultas"] == base
+    assert c.post("/api/sellalo/prioridad", json={"doc_hash": hash_x}).status_code == 200
+    assert estado(c)["sesion"]["prioridad_consultas"] == base + 1

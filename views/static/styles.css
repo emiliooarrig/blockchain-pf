@@ -638,3 +638,8 @@ a.vista-tab:hover { background: rgba(255, 255, 255, .18); }
   .pasos-cerrar, .pasos-fondo { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pasos-barra, .pasos-progreso span { transition: none; } }
+
+/* Con la barra «Sellar tu cuaderno» al lado (≥ 1200 px) la columna principal es angosta: la sección Red apila sus bloques. */
+@media (min-width: 1200px) {
+  #seccion-red .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
