@@ -107,10 +107,33 @@ Cada nodo tiene cuatro vistas, en las pestañas del encabezado (**Nodo · Rúbri
 
 | Vista | Qué hay |
 |---|---|
-| **Nodo** (`/`) | Barra de 5 grupos: **Identidad y red** (desbloqueo, protección de la clave, pares, consistencia, consenso) · **Sellos** (sellar un documento, co-firmas, prioridad y certificados) · **Minado y cadena** (con el panel **Dificultad de la red**) · **Verificación** (auditar tu copia y simular alteraciones) · **Cuentas** (saldos y bitácora) |
+| **Nodo** (`/`) | Diez secciones numeradas (ver abajo), una barra de 5 grupos por rangos (**1–2 Preparar · 3–4 Sellar · 5–7 Minar · 8–9 Comprobar · 10 Cuentas**) y la barra lateral **Sellar tu cuaderno** |
 | **Rúbrica** (`/rubrica`) | Tablero en vivo de cada criterio de la rúbrica (R1–R8 y punto excepcional) con su evidencia, y el recorrido del caso de uso |
 | **Ataques** (`/ataques`) | Laboratorio de ataques: fabrica una manipulación sobre una copia (sello alterado, firma falsa, raíz de Merkle falsa, multifirma incompleta…) y muestra cómo la rechazan este nodo o sus pares. Requiere arrancar con `--laboratorio-ataques` (los scripts ya lo hacen) |
 | **Auditoría** (`/auditoria`) | Hallazgos de la auditoría del código con IA, su decisión, el commit que los corrige y la prueba |
+
+#### Los 10 pasos de la vista Nodo
+
+Cada sección lleva su número en una insignia y una línea «Qué hacer aquí»:
+**1** Identidad (desbloquear) · **2** Red (conectar con los laboratorios) · **3** Sellar documento · **4** Co-firmas ·
+**5** Pendientes y minado (con la dificultad de la red) · **6** Cadena · **7** Consenso · **8** Prioridad y certificado ·
+**9** Verificación de integridad · **10** Cuentas y bitácora. El menú «Ir a…» del móvil lista las mismas diez.
+
+#### Barra «Sellar tu cuaderno»
+
+A la derecha (pantallas de 1200 px o más; en las menores, el botón flotante **Pasos: x/9** la abre como panel, se cierra con
+Esc) muestra una barra de progreso y 9 pasos con su estado (✓ hecho, ● en curso, ○ pendiente), una ayuda corta y un
+enlace «Ir a §n». El primer paso pendiente se resalta, y también su sección. Se calculan con el estado del nodo:
+
+1. Desbloquear el nodo (§1): `nodo.desbloqueado`. 2. Conectarte con otros laboratorios (§2): al menos un par.
+3. Documento, título e investigador (§3): lo que hay en el formulario en vivo. 4. Autores y umbral (§3): 1 ≤ umbral ≤ autores marcados.
+5. Proponer el sello (§3): este nodo propuso uno en la sesión. 6. Firmas de los co-autores (§4): «j de k» mientras el sello
+está en firma; hecho al pasar a pendientes. 7. Minar el bloque (§5): el sello ya está en un bloque (se consulta
+`/prioridad` cada ~3 s mientras se sigue un sello sin confirmar). 8. Replicarlo (§6): todos los nodos con mi punta, o al menos
+una confirmación. 9. Certificado (§8): lo descargaste desde la página o el contador de certificados subió tras minar.
+
+Al proponer un sello la barra lo sigue («Siguiendo: «título»», se conserva al recargar con `sessionStorage`); **Empezar otra
+entrada** limpia el seguimiento y el formulario.
 
 **Flujo típico** (con la opción 2):
 
