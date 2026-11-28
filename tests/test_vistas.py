@@ -1,4 +1,4 @@
-"""Páginas: la interfaz del nodo trae sus 9 secciones, el simulador conserva la suya y el JS no inserta HTML sin escapar."""
+"""Páginas: la interfaz del nodo trae sus 10 secciones, el simulador conserva la suya y el JS no inserta HTML sin escapar."""
 import json
 import os
 import re
@@ -9,7 +9,7 @@ from app import create_app, create_app_nodo
 from tests.laboratorios import crear_laboratorios
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SECCIONES = ["identidad", "red", "sellar", "firmas", "minado", "cadena", "prioridad", "cuentas"]
+SECCIONES = ["identidad", "red", "sellar", "firmas", "minado", "cadena", "consenso", "prioridad", "verificacion", "cuentas"]
 
 
 @pytest.fixture(scope="module")
@@ -23,7 +23,7 @@ def cliente_nodo(tmp_path_factory):
     return app.test_client()
 
 
-def test_nodo_pagina_principal_tiene_las_nueve_secciones(cliente_nodo):
+def test_nodo_pagina_principal_tiene_las_diez_secciones(cliente_nodo):
     r = cliente_nodo.get("/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
@@ -36,7 +36,7 @@ def test_nodo_pagina_principal_tiene_las_nueve_secciones(cliente_nodo):
 
 def test_nodo_sirve_simulador_y_estaticos(cliente_nodo):
     assert cliente_nodo.get("/simulador").status_code == 200
-    for js in ("sellalo.js", "comun.js", "rubrica.js", "auditoria.js", "ataques.js"):
+    for js in ("sellalo.js", "comun.js", "pasos.js", "rubrica.js", "auditoria.js", "ataques.js"):
         assert cliente_nodo.get(f"/static/{js}").status_code == 200
     assert cliente_nodo.get("/static/styles.css").status_code == 200
 
@@ -48,7 +48,7 @@ def test_simulador_tiene_campo_de_contrasena():
 
 def test_sellalo_js_no_inserta_html_sin_escapar():
     js = ""
-    for nombre in ("comun.js", "sellalo.js", "rubrica.js", "auditoria.js", "ataques.js"):
+    for nombre in ("comun.js", "pasos.js", "sellalo.js", "rubrica.js", "auditoria.js", "ataques.js"):
         with open(os.path.join(RAIZ, "views", "static", nombre), encoding="utf-8") as f:
             js += f.read() + "\n"
     codigo = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))

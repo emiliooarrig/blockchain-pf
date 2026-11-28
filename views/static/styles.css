@@ -586,3 +586,60 @@ a.vista-tab:hover { background: rgba(255, 255, 255, .18); }
   .form-sello .sello-acciones { flex-direction: column; align-items: stretch; }
   .form-sello .sello-acciones .btn { width: 100%; }
 }
+
+/* ---- Pasos numerados y barra «Sellar tu cuaderno» ---- */
+.sellalo h2 .step { width: 40px; height: 40px; border-radius: 12px; font-size: 1.15rem; margin-right: 10px; vertical-align: middle; }
+.sellalo h2 { display: flex; align-items: center; }
+.que-hacer { margin: 8px 0 14px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: .9rem; }
+.sellalo section.card.seccion-actual { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
+
+.pagina { max-width: 1280px; margin: 24px auto 0; padding: 0 16px; display: block; }
+.pagina > main { margin: 0; padding: 0 0 64px; max-width: none; }
+.pasos-barra {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+}
+.pasos-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pasos-titulo { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.pasos-progreso { height: 10px; border-radius: 999px; background: var(--code-bg); border: 1px solid var(--border); overflow: hidden; }
+.pasos-progreso span { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.pasos-resumen { margin: 0; font-weight: 700; font-size: .95rem; }
+.pasos-sigue { margin: 0; display: grid; gap: 6px; padding: 8px 10px; background: var(--accent-soft); border-radius: var(--radius-sm); }
+.pasos-sigue[hidden] { display: none; }
+.pasos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.paso { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: var(--radius-sm); border: 1px solid transparent; }
+.paso p { margin: 0; }
+.paso-icono { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: .85rem; border: 2px solid var(--border); color: var(--muted); }
+.paso-hecho .paso-icono { background: var(--ok); border-color: var(--ok); color: #fff; }
+.paso-curso .paso-icono { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+.paso-titulo { font-weight: 600; font-size: .88rem; }
+.paso-hecho .paso-titulo { color: var(--ok); }
+.paso-n { color: var(--muted); }
+.paso-detalle { font-weight: 700; }
+.paso-detalle:empty { display: none; }
+.paso-ir { display: inline-block; margin-top: 2px; color: var(--accent); font-weight: 600; }
+.paso-ir:focus-visible, .pasos-flotante:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.paso-actual { border-color: var(--accent); background: var(--accent-soft); }
+.pasos-flotante {
+  display: none; position: fixed; right: 16px; bottom: 16px; z-index: 40; padding: 12px 18px; border-radius: 999px; border: 0;
+  background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 700; box-shadow: var(--shadow-lg); cursor: pointer;
+}
+.pasos-fondo { position: fixed; inset: 0; z-index: 44; background: rgba(0, 0, 0, .35); }
+.pasos-fondo[hidden] { display: none; }
+
+@media (max-width: 1199px) {
+  .pasos-flotante { display: block; }
+  .pasos-barra { position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; width: min(340px, 92vw); border-radius: var(--radius) 0 0 var(--radius); visibility: hidden; transform: translateX(105%); transition: transform .2s, visibility .2s; }
+  .pasos-barra.abierto { visibility: visible; transform: none; }
+}
+@media (min-width: 1200px) {
+  .pagina { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+  .pasos-barra { position: sticky; top: 72px; max-height: calc(100vh - 88px); }
+  .pasos-cerrar, .pasos-fondo { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pasos-barra, .pasos-progreso span { transition: none; } }
+
+/* Con la barra «Sellar tu cuaderno» al lado (≥ 1200 px) la columna principal es angosta: la sección Red apila sus bloques. */
+@media (min-width: 1200px) {
+  #seccion-red .grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
