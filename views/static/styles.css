@@ -643,3 +643,18 @@ a.vista-tab:hover { background: rgba(255, 255, 255, .18); }
 @media (min-width: 1200px) {
   #seccion-red .grid-2 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Paso 9 · Verificación: dos paneles iguales (título, explicación, campos y botón alineado abajo). */
+.verif-paneles { align-items: stretch; margin-top: 4px; }
+.verif-panel {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0;
+  padding: 16px 18px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.verif-panel .subhead { margin: 0; }
+.verif-panel > p { margin: 0; }
+.verif-panel > .btn { margin-top: auto; }
+.verif-panel .sim-campos {
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; width: 100%; margin-bottom: 4px;
+}
+.verif-panel .sim-campos select { text-overflow: ellipsis; }
+@media (max-width: 420px) { .verif-panel .sim-campos { grid-template-columns: 1fr; } }
