@@ -274,16 +274,20 @@
     <h2 id="t-verificacion"><span class="step" aria-hidden="true">9</span><span class="sr-only">Paso 9: </span>R2 · Verificación de integridad</h2>
     <p class="que-hacer"><strong>Qué hacer aquí:</strong> Comprueba que nadie alteró tu copia de la cadena (opcional).</p>
     <p class="section-hint">Recalcula en tu nodo cada comprobación de cada bloque y transacción. También puedes alterar una <strong>copia</strong> para ver qué comprobación la rechaza.</p>
-    <div class="grid-2 inner-grid">
-      <div>
+    <div class="grid-2 inner-grid verif-paneles">
+      <div class="verif-panel">
         <h3 class="subhead">Auditar mi copia</h3>
+        <p class="small muted">Recalcula hash, enlace, raíz de Merkle, prueba de trabajo y firmas de todos los bloques de tu cadena real.</p>
         <button class="btn" type="button" id="btn-auditar">Auditar mi copia</button>
       </div>
-      <form id="form-simular" class="form form-grid" autocomplete="off">
+      <form id="form-simular" class="form verif-panel" autocomplete="off">
         <h3 class="subhead">Simular alteración</h3>
-        <label>Tipo de alteración<select id="in-sim-tipo" name="tipo" required></select></label>
-        <label>Número de bloque<input id="in-sim-bloque" name="bloque" type="number" min="0" value="1" required></label>
-        <div class="row-buttons"><button class="btn btn-danger" type="submit" id="btn-simular">Simular alteración</button></div>
+        <p class="small muted">Se altera una <strong>copia</strong>; tu cadena real no cambia.</p>
+        <div class="sim-campos">
+          <label><span class="lbl">Tipo de alteración</span><select id="in-sim-tipo" name="tipo" required></select></label>
+          <label><span class="lbl">Bloque n.º</span><input id="in-sim-bloque" name="bloque" type="number" min="0" value="1" required></label>
+        </div>
+        <button class="btn btn-danger" type="submit" id="btn-simular">Simular alteración</button>
       </form>
     </div>
     <div id="verif-resultado" class="verif-resultado" aria-live="polite"></div>
