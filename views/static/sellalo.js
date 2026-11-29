@@ -3,7 +3,7 @@
 (() => {
   "use strict";
 
-  const { $, h, corto, fecha, hora, num, lista, mostrar, hashCeros, toast, api, marca, msgRuta, aviso, renderEncabezado: encabezadoComun } = window.Sellalo;
+  const { API, $, h, corto, fecha, hora, num, lista, mostrar, hashCeros, toast, api, marca, msgRuta, aviso, renderEncabezado: encabezadoComun } = window.Sellalo;
 
   // ---------------------------------------------------------------- estado de la interfaz
   const ui = { est: null, clavesDif: "", ocupados: new Set(), abiertos: new Set(), detalles: new Map(), hashPrio: "",
