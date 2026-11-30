@@ -633,11 +633,63 @@ a.vista-tab:hover { background: rgba(255, 255, 255, .18); }
   .pasos-barra.abierto { visibility: visible; transform: none; }
 }
 @media (min-width: 1200px) {
-  .pagina { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
-  .pasos-barra { position: sticky; top: 72px; max-height: calc(100vh - 88px); }
+  .pagina { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
   .pasos-cerrar, .pasos-fondo { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .pasos-barra, .pasos-progreso span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pasos-barra, .pasos-progreso span, .bitacora-barra { transition: none; } }
+
+/* (10) Cuentas y bitácora como columna lateral: siempre a la vista junto a «Sellar tu cuaderno». */
+.bitacora-barra {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto;
+}
+.bitacora-barra:focus { outline: none; }
+.bitacora-barra.destello { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2), var(--shadow); }
+.lateral-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sellalo .bitacora-barra h2 { margin: 0; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; }
+.sellalo .bitacora-barra h2 .step { width: 30px; height: 30px; border-radius: 9px; font-size: .9rem; margin-right: 8px; }
+.bitacora-barra .que-hacer { margin: 0; font-size: .8rem; padding: 6px 10px; }
+.bitacora-cab { align-items: center; gap: 8px; }
+.bitacora-cab .subhead { margin: 0; }
+.bitacora-barra .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 25%, transparent); }
+.bitacora-barra .log { flex: 1 1 auto; min-height: 120px; max-height: none; overflow-y: auto; font-size: .8rem; padding-right: 2px; align-content: start; }
+.bitacora-barra .log li { grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; padding: 6px 8px; }
+.bitacora-barra .log li > span:last-child { grid-column: 1 / -1; }
+.cuentas-plegable { flex: none; border-top: 1px solid var(--border); padding-top: 8px; }
+.cuentas-plegable > summary { cursor: pointer; font-weight: 700; font-size: .85rem; padding: 2px 0 8px; }
+.table-compacta { font-size: .78rem; }
+.table-compacta th, .table-compacta td { padding: 6px 8px; }
+.bitacora-flotante {
+  display: none; position: fixed; left: 16px; bottom: 16px; z-index: 40; padding: 12px 18px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--accent); font: inherit; font-weight: 700; box-shadow: var(--shadow-lg); cursor: pointer;
+}
+.bitacora-flotante:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.bitacora-nuevos { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: .75rem; text-align: center; }
+.bitacora-nuevos[hidden] { display: none; }
+.lateral-fondo { position: fixed; inset: 0; z-index: 44; background: rgba(0, 0, 0, .35); }
+.lateral-fondo[hidden] { display: none; }
+
+@media (max-width: 1199px) {
+  .bitacora-flotante { display: block; }
+  .bitacora-barra {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 45; width: min(400px, 94vw); border-radius: 0 var(--radius) var(--radius) 0;
+    visibility: hidden; transform: translateX(-105%); transition: transform .2s, visibility .2s;
+  }
+  .bitacora-barra.abierto { visibility: visible; transform: none; }
+}
+@media (min-width: 1200px) {
+  .bitacora-cerrar, .lateral-fondo { display: none; }
+  /* 1200–1479 px: una sola columna lateral con los pasos arriba y la bitácora abajo, ambas con su propio desplazamiento. */
+  .laterales { position: sticky; top: 72px; height: calc(100vh - 88px); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .laterales > .pasos-barra { flex: 1 1 0; min-height: 0; }
+  .laterales > .bitacora-barra { flex: 1.15 1 0; }
+}
+@media (min-width: 1480px) {
+  /* ≥ 1480 px: tres columnas (contenido · pasos · bitácora). */
+  .pagina { max-width: 1760px; grid-template-columns: minmax(0, 1fr) 640px; }
+  .laterales { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; }
+  .laterales > .pasos-barra, .laterales > .bitacora-barra { height: 100%; min-height: 0; }
+}
 
 /* Con la barra «Sellar tu cuaderno» al lado (≥ 1200 px) la columna principal es angosta: la sección Red apila sus bloques. */
 @media (min-width: 1200px) {

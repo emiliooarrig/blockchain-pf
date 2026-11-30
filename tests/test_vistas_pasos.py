@@ -29,11 +29,14 @@ def html(tmp_path_factory):
 
 
 def test_las_diez_secciones_en_el_nuevo_orden_con_su_numero(html):
-    assert re.findall(r'<section class="card" id="seccion-(\w+)"', html) == ORDEN
+    # 1–9 en la columna principal; la 10 (cuentas y bitácora) es una columna lateral fija junto a «Sellar tu cuaderno».
+    assert re.findall(r'<section class="card" id="seccion-(\w+)"', html) == ORDEN[:9]
+    assert re.findall(r'<aside class="bitacora-barra" id="seccion-(\w+)"', html) == ORDEN[9:]
     for i, s in enumerate(ORDEN, 1):
         m = re.search(rf'<h2 id="t-{s}"><span class="step" aria-hidden="true">(\d+)</span>', html)
         assert m and int(m.group(1)) == i
-        assert re.search(rf'id="t-{s}".*?\n\s*<p class="que-hacer"><strong>Qué hacer aquí:</strong> \S', html)
+        tras_titulo = html[html.index(f'id="t-{s}"'):][:600]   # en la 10 el botón «Cerrar» va entre el título y la ayuda
+        assert re.search(r'\n\s*<p class="que-hacer"><strong>Qué hacer aquí:</strong> \S', tras_titulo)
 
 
 def test_barra_de_grupos_con_rangos_y_select_con_las_diez(html):
@@ -60,6 +63,18 @@ def test_boton_flotante_con_aria_expanded(html):
     m = re.search(r'<button[^>]*id="pasos-flotante"[^>]*>', html)
     assert m and 'aria-expanded="false"' in m.group(0) and 'aria-controls="pasos-barra"' in m.group(0)
     assert "Pasos:" in html and "pasos.js" in html
+
+
+def test_bitacora_lateral_junto_a_los_pasos(html):
+    # Bitácora y créditos viven en la misma columna lateral que «Sellar tu cuaderno», fuera de <main>.
+    main = html[html.index('<main id="app">'):html.index("</main>")]
+    assert 'id="bitacora"' not in main and 'id="cuentas-cuerpo"' not in main
+    laterales = html[html.index('<div class="laterales">'):]
+    assert laterales.index('id="pasos-barra"') < laterales.index('id="seccion-cuentas"')
+    for ancla in ('id="bitacora"', 'id="filtro-bitacora"', 'id="cuentas-cuerpo"', 'id="bitacora-cerrar"'):
+        assert ancla in laterales
+    m = re.search(r'<button[^>]*id="bitacora-flotante"[^>]*>', html)
+    assert m and 'aria-expanded="false"' in m.group(0) and 'aria-controls="seccion-cuentas"' in m.group(0)
 
 
 def test_js_valido_y_sin_innerhtml_con_datos():

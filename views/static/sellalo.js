@@ -306,6 +306,24 @@
       h("td", { class: "mono" }, c.id + (c.id === e.nodo.id ? " (yo)" : "")), h("td", {}, c.saldo), h("td", {}, c.disponible), h("td", {}, c.pendiente_recompensa))));
   }
 
+  // Eventos que llegan mientras la bitácora no se ve (pantallas < 1200 px con el panel cerrado): contador en el botón flotante.
+  function pintarNuevos(n) {
+    const b = $("#bitacora-nuevos");
+    b.hidden = n <= 0;
+    b.textContent = n > 99 ? "99+" : String(n);
+    $("#bitacora-flotante").setAttribute("aria-label", n > 0 ? `Bitácora: ${n} evento(s) nuevo(s)` : "Bitácora");
+  }
+  function avisarNuevos(ultimo) {
+    const visible = window.matchMedia("(min-width: 1200px)").matches || $("#seccion-cuentas").classList.contains("abierto");
+    ui.bitUltimo = ultimo;
+    if (ui.bitVisto === undefined || visible) ui.bitVisto = ultimo;
+    pintarNuevos(ultimo - ui.bitVisto);
+  }
+  function marcarVistos() {
+    if (ui.bitUltimo !== undefined) ui.bitVisto = ui.bitUltimo;
+    pintarNuevos(0);
+  }
+
   function renderBitacora(e) {
     const sel = $("#filtro-bitacora");
     for (const ev of e.nodo.bitacora) {
@@ -316,6 +334,7 @@
     const clave = `${ultimo}|${filtro}`;
     if (clave === ui.clavesBitacora) return;
     ui.clavesBitacora = clave;
+    avisarNuevos(ultimo);
     const evs = e.nodo.bitacora.filter((ev) => !filtro || ev.tipo === filtro).slice().reverse();
     $("#bitacora").replaceChildren(...(evs.length ? evs.map((ev) => h("li", { class: `ev-${String(ev.tipo).replace(/[^a-z0-9_-]/gi, "")}` },
       h("span", { class: "mono ev-time" }, hora(ev.t)), h("span", { class: "ev-tag" }, ev.tipo), h("span", {}, ev.texto)))
@@ -738,12 +757,56 @@
       const primera = Object.keys(grupoDe).find((id) => visibles.has(id));     // orden del documento
       if (primera) marcarGrupo(grupoDe[primera]);
     }, { rootMargin: "-90px 0px -55% 0px" });
-    Object.keys(grupoDe).forEach((id) => { const s = document.getElementById(id); if (s) obs.observe(s); });
+    // La bitácora (10) es una columna lateral fija: siempre «visible», no marca grupo al desplazarse.
+    Object.keys(grupoDe).forEach((id) => { const s = document.getElementById(id); if (s && id !== "seccion-cuentas") obs.observe(s); });
   }
   $("#ir-a").addEventListener("change", (ev) => {
+    if (ev.currentTarget.value === "seccion-cuentas") { mostrarBitacora(); return; }
     const s = document.getElementById(ev.currentTarget.value);
     if (s) { s.scrollIntoView({ behavior: "smooth", block: "start" }); history.replaceState(null, "", `#${s.id}`); }
   });
+
+  // ---------------------------------------------------------------- (10) bitácora lateral / panel deslizable
+  const bit = $("#seccion-cuentas"), bitBtn = $("#bitacora-flotante"), bitFondo = $("#bitacora-fondo");
+  const bitAncho = window.matchMedia("(min-width: 1200px)");
+  const bitAbierta = () => bit.classList.contains("abierto");
+  function abrirBitacora() {
+    bit.classList.add("abierto"); bitFondo.hidden = false;
+    bit.setAttribute("role", "dialog"); bit.setAttribute("aria-modal", "true");
+    bitBtn.setAttribute("aria-expanded", "true");
+    marcarVistos();
+    $("#bitacora-cerrar").focus();
+  }
+  function cerrarBitacora(devolverFoco) {
+    bit.classList.remove("abierto"); bitFondo.hidden = true;
+    bit.removeAttribute("role"); bit.removeAttribute("aria-modal");
+    bitBtn.setAttribute("aria-expanded", "false");
+    if (devolverFoco) bitBtn.focus();
+  }
+  function mostrarBitacora() {
+    marcarGrupo(enlacesGrupo.find((a) => a.dataset.grupo === "cuentas"));
+    if (!bitAncho.matches) { abrirBitacora(); return; }
+    bit.focus({ preventScroll: true });
+    bit.classList.add("destello");
+    setTimeout(() => bit.classList.remove("destello"), 1200);
+  }
+  enlacesGrupo.filter((a) => a.dataset.grupo === "cuentas").forEach((a) => a.addEventListener("click", (ev) => { ev.preventDefault(); mostrarBitacora(); }));
+  bitBtn.addEventListener("click", () => (bitAbierta() ? cerrarBitacora(true) : abrirBitacora()));
+  $("#bitacora-cerrar").addEventListener("click", () => cerrarBitacora(true));
+  bitFondo.addEventListener("click", () => cerrarBitacora(true));
+  if (bitAncho.addEventListener) bitAncho.addEventListener("change", () => { if (bitAncho.matches && bitAbierta()) cerrarBitacora(false); });
+  document.addEventListener("keydown", (ev) => {
+    if (!bitAbierta()) return;
+    if (ev.key === "Escape") { ev.preventDefault(); cerrarBitacora(true); return; }
+    if (ev.key !== "Tab") return;
+    const foco = [...bit.querySelectorAll("button, select, summary, a[href]")].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!foco.length) return;
+    const primero = foco[0], final = foco[foco.length - 1];
+    if (!bit.contains(document.activeElement)) { ev.preventDefault(); primero.focus(); }
+    else if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); final.focus(); }
+    else if (!ev.shiftKey && document.activeElement === final) { ev.preventDefault(); primero.focus(); }
+  });
+  if (location.hash === "#seccion-cuentas") mostrarBitacora();
 
   ciclo();
 })();
