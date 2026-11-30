@@ -171,7 +171,6 @@
   $("#pasos-otra").addEventListener("click", () => {
     seg = null; prio = null; prellenado = false; guardar();
     $("#in-sello-archivo").value = ""; $("#in-sello-titulo").value = ""; $("#in-sello-inv").value = "";
-    const box = $("#sello-resultado"); if (box) box.hidden = true;
     ultimoHtml = ""; render();
     $("#in-sello-archivo").focus();
   });

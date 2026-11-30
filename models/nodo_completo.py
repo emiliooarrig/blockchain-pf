@@ -819,6 +819,8 @@ def conectar_nodo_y_servidor(nodo: NodoCompleto, servidor):
             servidor.difundir("BLOQUE", {"bloque": dato})
         elif tipo == "tx":
             servidor.difundir("TX", {"tx": dato})
+        elif tipo == "minado":
+            servidor.adelantar_ping()   # los pares se enteran de que empezó/paró el minado sin esperar al PING
         elif tipo == "bloqueado":
             servidor.detener()
     nodo.al_cambiar.append(al_cambiar)

@@ -66,6 +66,20 @@ def test_tx_se_propaga_y_el_bloque_converge(red, labs):
     assert b.estado.saldos["LAB-B"] == 105 and c.estado.saldos["LAB-A"] == 95
 
 
+def test_los_pares_saben_quien_esta_minando(red, labs):
+    """El PING/PONG anuncia si el nodo mina: la UI de cada laboratorio lo usa para el aviso de «inició el minado»."""
+    (a, sa), (b, sb), (c, sc) = red["LAB-A"], red["LAB-B"], red["LAB-C"]
+
+    def minando_segun(servidor, nid):
+        return next((p["minando"] for p in servidor.pares_publico() if p["id"] == nid), None)
+
+    assert esperar(lambda: minando_segun(sb, "LAB-A") is False and minando_segun(sc, "LAB-A") is False)
+    a.iniciar_minado(6, continuo=True)           # dificultad máxima: sigue minando mientras se comprueba
+    assert esperar(lambda: minando_segun(sb, "LAB-A") is True and minando_segun(sc, "LAB-A") is True, limite=3.0)
+    a.detener_minado()
+    assert esperar(lambda: minando_segun(sb, "LAB-A") is False and minando_segun(sc, "LAB-A") is False, limite=3.0)
+
+
 def test_particion_y_reorganizacion(red, labs):
     (a, sa), (b, sb), (c, sc) = red["LAB-A"], red["LAB-B"], red["LAB-C"]
     for par in sc.pares_publico():

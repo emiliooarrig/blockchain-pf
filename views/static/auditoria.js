@@ -14,7 +14,7 @@
     return h("div", { class: "aud-grupo" }, h("h3", { class: "subhead" }, titulo),
       h("div", { class: "chips" }, Object.entries(mapa).map(([k, v]) => h("span", { class: `chip ${claseDe(k)}` }, `${k}: ${v}`))));
   }
-  const esResuelto = (estado) => /^resuelto/.test(String(estado || ""));
+  const esResuelto = (estado) => /^(resuelto|corregido)/.test(String(estado || ""));
   const claseEstado = (k) => (/corregido|resuelto/.test(k) ? "chip-ok" : /justificado/.test(k) ? "" : "chip-warn");
   const claseSev = (k) => (/cr[ií]tic|alta/i.test(k) ? "chip-bad" : /media/i.test(k) ? "chip-warn" : "");
 
@@ -45,7 +45,7 @@
     aud.hallazgos = todos.filter((x) => !esResuelto(x.estado));
     const omitidos = todos.length - aud.hallazgos.length;
     $("#aud-resumen").replaceChildren(h("p", { class: "small" }, h("strong", {}, `${aud.hallazgos.length} hallazgos`),
-        omitidos ? ` (se omiten ${omitidos} resueltos)` : "", r.data.generado ? ` · generado ${r.data.generado}` : ""),
+        omitidos ? ` (se omiten ${omitidos} resueltos o corregidos)` : "", r.data.generado ? ` · generado ${r.data.generado}` : ""),
       chipsConteo("Por estado", contar(aud.hallazgos, "estado"), claseEstado),
       chipsConteo("Por severidad", contar(aud.hallazgos, "severidad"), claseSev));
     llenarSelect($("#aud-f-estado"), aud.hallazgos.map((x) => x.estado), "Todos");
