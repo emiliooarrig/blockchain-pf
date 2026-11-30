@@ -63,3 +63,26 @@ def test_guion_completo_con_tres_procesos(tmp_path):
         assert not [x for x in os.listdir(n.datos) if x.startswith("cadena.json.corrupto")]
     assert len(puntas) == 1
     assert time.monotonic() - t0 < LIMITE_TOTAL, "el e2e tardó más de 90 s"
+
+
+def test_preparar_deja_la_red_lista_con_la_cadena_vacia(tmp_path):
+    """`demo_e2e.py --dejar-abiertos`: nodos desbloqueados y en malla, pero sin bloques ni pendientes (sólo génesis)."""
+    red = RedLocal(str(tmp_path / "red"), CONTRASENA, limite_total=40, dificultad=2)
+    lineas: list[str] = []
+    try:
+        red.lanzar_todos()
+        guion = Guion(red, CONTRASENA, str(tmp_path / "evidencia"), salida=lineas.append)
+        guion.preparar()
+        for n in guion.todos:
+            e = n.estado()
+            assert e["nodo"]["desbloqueado"] is True and e["nodo"]["altura"] == 0
+            assert len(n.pares()) == 2 and n.pendientes() == []
+        assert len({n.nodo()["punta"] for n in guion.todos}) == 1          # la punta común es el génesis
+        assert any("sólo tiene el génesis" in l for l in lineas) and not any("Paso 2" in l for l in lineas)
+    finally:
+        red.cerrar()
+    for n in red.nodos.values():                     # sin bloques no hay nada que persistir más allá del génesis
+        ruta = os.path.join(n.datos, "cadena.json")
+        if os.path.exists(ruta):
+            with open(ruta, encoding="utf-8") as f:
+                assert len(json.load(f)) == 1
