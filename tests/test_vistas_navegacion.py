@@ -93,7 +93,7 @@ def test_nodo_tiene_exactamente_cinco_grupos_en_la_barra_secundaria(nodo):
     for href, secciones in re.findall(r'href="#(seccion-\w+)" data-grupo="\w+" data-secciones="([^"]+)"', html):
         assert f'id="{href}"' in html
         cubiertas.update(secciones.split())
-    assert set(re.findall(r'<section class="card" id="seccion-(\w+)"', html)) == cubiertas
+    assert set(re.findall(r'<(?:section class="card"|aside class="bitacora-barra") id="seccion-(\w+)"', html)) == cubiertas
     assert 'id="ir-a"' in html and 'aria-label="Ir a…"' in html
 
 

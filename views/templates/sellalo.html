@@ -293,32 +293,10 @@
     <div id="verif-resultado" class="verif-resultado" aria-live="polite"></div>
   </section>
 
-  <!-- 10 · Cuentas y bitácora -->
-  <section class="card" id="seccion-cuentas" aria-labelledby="t-cuentas">
-    <h2 id="t-cuentas"><span class="step" aria-hidden="true">10</span><span class="sr-only">Paso 10: </span>Cuentas y bitácora</h2>
-    <p class="que-hacer"><strong>Qué hacer aquí:</strong> Consulta tus créditos y el historial de lo que ha pasado en el nodo.</p>
-    <div class="grid-2 inner-grid">
-      <div>
-        <h3 class="subhead">Créditos por laboratorio</h3>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Laboratorio</th><th>Saldo</th><th>Disponible</th><th>Recompensa pendiente</th></tr></thead>
-            <tbody id="cuentas-cuerpo"></tbody>
-          </table>
-        </div>
-      </div>
-      <div>
-        <div class="section-head">
-          <h3 class="subhead">Bitácora</h3>
-          <label class="inline-label">Tipo <select id="filtro-bitacora"><option value="">Todos</option></select></label>
-        </div>
-        <ul class="log" id="bitacora"></ul>
-      </div>
-    </div>
-  </section>
-
 </main>
 
+<!-- Columnas laterales: «Sellar tu cuaderno» y (10) Cuentas y bitácora, siempre a la vista en pantallas anchas. -->
+<div class="laterales">
 <div class="pasos-fondo" id="pasos-fondo" hidden></div>
 <aside class="pasos-barra" id="pasos-barra" aria-label="Pasos para sellar tu cuaderno">
   <div class="pasos-cab">
@@ -415,9 +393,35 @@
       </li>
   </ol>
 </aside>
+
+<!-- 10 · Cuentas y bitácora (lateral) -->
+<div class="lateral-fondo" id="bitacora-fondo" hidden></div>
+<aside class="bitacora-barra" id="seccion-cuentas" aria-labelledby="t-cuentas" tabindex="-1">
+  <div class="lateral-cab">
+    <h2 id="t-cuentas"><span class="step" aria-hidden="true">10</span><span class="sr-only">Paso 10: </span>Cuentas y bitácora</h2>
+    <button type="button" class="btn btn-ghost btn-small bitacora-cerrar" id="bitacora-cerrar" aria-label="Cerrar la bitácora">Cerrar</button>
+  </div>
+  <p class="que-hacer"><strong>Qué hacer aquí:</strong> Sigue en vivo lo que pasa en el nodo y consulta los créditos de cada laboratorio.</p>
+  <div class="section-head bitacora-cab">
+    <h3 class="subhead"><span class="live-dot" aria-hidden="true"></span>Bitácora</h3>
+    <label class="inline-label">Tipo <select id="filtro-bitacora"><option value="">Todos</option></select></label>
+  </div>
+  <ul class="log" id="bitacora" aria-live="off"></ul>
+  <details class="cuentas-plegable" open>
+    <summary>Créditos por laboratorio</summary>
+    <div class="table-wrap">
+      <table class="table table-compacta">
+        <thead><tr><th>Laboratorio</th><th>Saldo</th><th title="Disponible">Disp.</th><th title="Recompensa pendiente">Pend.</th></tr></thead>
+        <tbody id="cuentas-cuerpo"></tbody>
+      </table>
+    </div>
+  </details>
+</aside>
+</div>
 </div>
 
 <button type="button" class="pasos-flotante" id="pasos-flotante" aria-expanded="false" aria-controls="pasos-barra">Pasos: <span id="pasos-flotante-n">0/9</span></button>
+<button type="button" class="bitacora-flotante" id="bitacora-flotante" aria-expanded="false" aria-controls="seccion-cuentas">Bitácora <span class="bitacora-nuevos" id="bitacora-nuevos" hidden></span></button>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='comun.js') }}"></script>

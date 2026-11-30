@@ -119,6 +119,11 @@ Cada sección lleva su número en una insignia y una línea «Qué hacer aquí»
 **5** Pendientes y minado (con la dificultad de la red) · **6** Cadena · **7** Consenso · **8** Prioridad y certificado ·
 **9** Verificación de integridad · **10** Cuentas y bitácora. El menú «Ir a…» del móvil lista las mismas diez.
 
+La **10 · Cuentas y bitácora** no está al final de la página: es una columna lateral fija, para seguir los eventos del nodo
+sin desplazarse. Con 1480 px o más queda como tercera columna junto a «Sellar tu cuaderno»; entre 1200 y 1479 px ambas
+comparten la columna lateral (pasos arriba, bitácora abajo); en pantallas menores se abre con el botón flotante
+**Bitácora** (abajo a la izquierda, con el número de eventos nuevos) y se cierra con Esc.
+
 #### Barra «Sellar tu cuaderno»
 
 A la derecha (pantallas de 1200 px o más; en las menores, el botón flotante **Pasos: x/9** la abre como panel, se cierra con
