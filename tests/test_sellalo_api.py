@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from app import create_app, create_app_nodo
+from app import create_app_nodo
 from tests.laboratorios import CONTRASENA, crear_laboratorios
 
 DOC = b"contenido del articulo sellado"
@@ -71,23 +71,11 @@ def minar_hasta(c, altura):
     assert esperar(lambda: estado(c)["nodo"]["altura"] >= altura and not estado(c)["nodo"]["minando"])
 
 
-# ---------------------------------------------------------------- modos
-def test_modo_simulador_responde_409():
-    app = create_app()
-    app.config["TESTING"] = True
-    c = app.test_client()
-    for metodo, ruta in (("get", "/api/sellalo/estado"), ("post", "/api/sellalo/desbloquear"),
-                         ("post", "/api/sellalo/ataques"), ("get", "/api/sellalo/certificado/" + "0" * 64)):
-        r = getattr(c, metodo)(ruta)
-        assert r.status_code == 409 and "--modo nodo" in r.get_json()["error"]
-    assert b"Simulador Proof of Work" in c.get("/").data
-
-
-def test_paginas_en_modo_nodo(nodo):
+# ---------------------------------------------------------------- páginas
+def test_paginas_del_nodo(nodo):
     assert b'id="app"' in nodo.get("/").data and b"sellalo.js" in nodo.get("/").data
-    assert b"Simulador Proof of Work" in nodo.get("/simulador").data
     assert nodo.get("/static/sellalo.js").status_code == 200
-    assert nodo.get("/api/pow/estado").status_code == 200       # el simulador sigue disponible
+    assert nodo.get("/simulador").status_code == 404 and nodo.get("/api/pow/estado").status_code == 404
 
 
 # ---------------------------------------------------------------- flujo de un nodo

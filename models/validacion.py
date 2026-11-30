@@ -4,7 +4,7 @@ Un nodo acepta una cadena recibida sólo si:
   (a) cada hash coincide con el recalculado y cada hash_anterior con el del bloque previo;
   (b) todas las firmas son válidas y nadie gasta más de lo que tiene (incluido el doble gasto);
   (c) se cumple la regla del consenso (PoW: hash bajo el objetivo y firma del minero);
-  (d) es más larga que la propia (esto lo revisa el nodo, en red.py).
+  (d) acumula más trabajo que la propia (esto lo revisa el nodo, en nodo_completo.py).
 """
 from models.bloque import (CAMPOS_GENESIS, CAMPOS_POW, MAX_TX_POR_BLOQUE, Estado, ErrorValidacion,
                            aplicar_transacciones, es_entero, es_numero, hash_bloque, revisar_campos)

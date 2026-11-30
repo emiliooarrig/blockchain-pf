@@ -14,18 +14,13 @@
 {% include "_encabezado.html" %}
 
 <main id="app" class="vista-simple">
-  {% if not modo_nodo %}
-  <div class="card aviso-modo" role="status">
-    <strong>Esta vista requiere el modo nodo.</strong> Este proceso corre como simulador, así que la API de la auditoría responde 409.
-    Arranca el nodo con <code>--modo nodo</code> o levanta una red local con <code>python scripts/lanzar_red_local.py --labs 3 --lanzar</code>.
-  </div>
-  {% endif %}
   <section class="card" id="seccion-auditoria" aria-labelledby="t-auditoria">
     <div class="section-head">
       <div>
         <h2 id="t-auditoria">Auditoría con IA</h2>
         <p class="section-hint">Un agente de IA revisó el código del proyecto, clasificó cada hallazgo por severidad y decidió si corregirlo o justificarlo.
-          Aquí ves cada hallazgo con su decisión, el commit que lo corrige y la prueba que lo demuestra.</p>
+          Aquí ves cada hallazgo con su decisión, el commit que lo corrige y la prueba que lo demuestra.
+          Los hallazgos resueltos se omiten porque ya no representan una amenaza.</p>
         <p class="small muted">Fuentes: <span class="mono">docs/auditoria/estado.json</span> (generado con <span class="mono">scripts/estado_auditoria.py</span>)
           · hallazgos en <span class="mono">docs/auditoria/HALLAZGOS.md</span>, decisiones en <span class="mono">docs/auditoria/TRIAJE.md</span> y correcciones en <span class="mono">docs/auditoria/correcciones/</span>.</p>
       </div>

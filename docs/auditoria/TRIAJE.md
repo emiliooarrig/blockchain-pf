@@ -42,14 +42,14 @@ Leyenda: **C** corregir · **CP** corregir parcialmente (se indica qué queda) �
 | AUD-033 | CP | Cabeceras `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`. SRI para Google Fonts: NA (la hoja CSS de Google es dinámica); se acota con CSP. |
 | AUD-034 | C | Límites de tamaño y de encabezados para `/certificado/verificar` (junto con AUD-046). |
 | AUD-035 | C | Direcciones locales en caché (60 s). |
-| AUD-036 | C | Respuesta indica cuántas transacciones se crearon antes del error. |
+| AUD-036 | RE | **Resuelto por eliminación:** corregido en `e0ff60a`; la ruta `POST /api/pow/transacciones/aleatoria` se eliminó con el simulador el 2026-11-29. |
 | AUD-037 | C | Cuerpo vacío aceptado en rutas sin parámetros. |
 
 ## G3 · núcleo y verificador
 
 | ID | Decisión | Qué se hace |
 |---|---|---|
-| AUD-004 | C | El génesis de la red Sellalo fija `parametros.dificultad`; todo bloque debe usar exactamente esa dificultad (el minero ya no la elige). `inicializar_red.py --dificultad` (por defecto 4). El simulador conserva la dificultad configurable que pide la guía. El límite residual (51 % del trabajo) se documenta. |
+| AUD-004 | C | El génesis de la red Sellalo fija `parametros.dificultad`; todo bloque debe usar exactamente esa dificultad (el minero ya no la elige). `inicializar_red.py --dificultad` (por defecto 4). El simulador conservaba la dificultad configurable que pedía la guía (se eliminó el 2026-11-29). El límite residual (51 % del trabajo) se documenta. |
 | AUD-005 | C | Sin `--genesis` el verificador no concluye "VÁLIDO" (resultado "no concluyente", código 3); el endpoint web sólo marca válido si el génesis es el de la red del nodo. |
 | AUD-006 | RE | **Resuelto por eliminación:** se eliminó PoS del sistema el 2026-11-27; el código afectado ya no existe. (Decisión original: el comité PoS debía ser derivable de `hash_anterior|numero` y `tam_comite`.) |
 | AUD-007 | RE | **Resuelto por eliminación:** se eliminó PoS del sistema el 2026-11-27; el código afectado ya no existe. (Decisión original: cada castigo/excluido debía traer la prueba de fraude firmada.) |
@@ -62,8 +62,8 @@ Leyenda: **C** corregir · **CP** corregir parcialmente (se indica qué queda) �
 | AUD-039 | C | Tope de memoria de scrypt aceptado (`128·N·r ≤ 64 MiB`, `p ≤ 2`) y comentario corregido. |
 | AUD-040 | C | Contraseñas con sustitutos Unicode sueltos rechazadas con mensaje claro. |
 | AUD-041 | C | Creación exclusiva (`O_EXCL`) del almacén. |
-| AUD-042 | NA | El simulador aplica la regla (d) de la guía de medio término ("cadena válida más larga") explícitamente; la red real usa trabajo acumulado. Decisión de diseño documentada. |
-| AUD-043 | C | Minado de ataques fuera de `red.lock` y con dificultad acotada. |
+| AUD-042 | RE | **Resuelto por eliminación:** el simulador PoW (regla «cadena válida más larga») se eliminó el 2026-11-29; la red sólo decide por trabajo acumulado. (Decisión original: NA, decisión de diseño.) |
+| AUD-043 | RE | **Resuelto por eliminación:** `models/ataques.py` (ataques del simulador) se eliminó el 2026-11-29; el laboratorio de ataques del nodo es `models/ataques_sellalo.py`. (Decisión original: minado de ataques fuera de `red.lock`.) |
 | AUD-044 | C | `cadena_intacta` comprueba que la punta previa sigue en la cadena. |
 | AUD-045 | CP | La semántica k-de-n se mantiene (es la técnica elegida), pero el verificador, la API de prioridad y el certificado distinguen **firmantes** de **autores declarados**; se documenta. |
 | AUD-046 | D | El certificado incluye todos los encabezados por diseño (verificable desde el génesis). A escala académica (< 10 000 bloques ≈ 7 MB) es suficiente; trabajo futuro: puntos de control firmados. Tope coherente con AUD-034. |
@@ -72,8 +72,8 @@ Leyenda: **C** corregir · **CP** corregir parcialmente (se indica qué queda) �
 
 | ID | Decisión | Qué se hace |
 |---|---|---|
-| AUD-023 | NA | Las reglas de pendientes difieren a propósito (en el simulador el saldo comprometido incluía apuestas PoS, ya eliminadas; en la red, sellos sin saldo). Se comparten las constantes (AUD-055). |
-| AUD-024 | C | Una sola función de copia JSON pura en `models/cripto.py`. |
+| AUD-023 | RE | **Resuelto por eliminación:** el simulador (`models/red.py`) se eliminó el 2026-11-29; sólo queda la admisión de pendientes de `NodoCompleto`. (Decisión original: NA, las reglas diferían a propósito.) |
+| AUD-024 | RE | **Resuelto por eliminación:** con el simulador se eliminó `models/red.py` (`_copia_json`) el 2026-11-29; sólo queda el pipeline de `NodoCompleto` (`_json_puro`). (Decisión original: una sola función de copia JSON pura.) |
 | AUD-047 | NA | Duplicación intencional: el verificador es independiente por contrato (C6); `merkle.verificar_camino` es la implementación de referencia que la prueba de compatibilidad contrasta con él. |
 | AUD-048 | C | Se le da consumidor: `scripts/cambiar_contrasena.py`. |
 | AUD-049 | C | Las faltas de cada par se exponen en `pares_publico()` (útil en la interfaz). |
@@ -81,11 +81,11 @@ Leyenda: **C** corregir · **CP** corregir parcialmente (se indica qué queda) �
 | AUD-051 | C | Usar `firmar_sello` en los sitios con el cálculo en línea. |
 | AUD-052 | C | Quitar CSS sin uso (comprobando las clases dinámicas `ev-*`). |
 | AUD-053 | C | Una sola búsqueda de nonce para ataques en `models/pow.py`. |
-| AUD-054 | C | Una sola `_rango`. |
+| AUD-054 | RE | **Resuelto por eliminación:** las dos `_rango` (`models/pow.py` y `models/red.py`) se eliminaron con el simulador el 2026-11-29; queda sólo `controllers/entradas.entero`. |
 | AUD-055 | C | Constantes compartidas en un módulo de parámetros. |
 | AUD-056 | C | `demo_e2e` reutiliza `lanzar_red_local.preparar`. |
 | AUD-057 | C | `esperar` en un helper común de pruebas. |
-| AUD-058 | C | `_ok` compartida. |
+| AUD-058 | RE | **Resuelto por eliminación:** `controllers/api.py` (blueprint del simulador) se eliminó el 2026-11-29; queda un solo `_ok` en `controllers/sellalo.py`. |
 | AUD-059 | C | Rangos de versión acotados y `requirements-dev.txt` con `pytest`. |
 | AUD-060 | C | El lanzador detecta génesis de otra configuración y pide contraseña al ampliar. |
 | AUD-061 | C | `demo_e2e` cierra procesos en cualquier error. |

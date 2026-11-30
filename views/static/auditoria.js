@@ -14,6 +14,7 @@
     return h("div", { class: "aud-grupo" }, h("h3", { class: "subhead" }, titulo),
       h("div", { class: "chips" }, Object.entries(mapa).map(([k, v]) => h("span", { class: `chip ${claseDe(k)}` }, `${k}: ${v}`))));
   }
+  const esResuelto = (estado) => /^resuelto/.test(String(estado || ""));
   const claseEstado = (k) => (/corregido|resuelto/.test(k) ? "chip-ok" : /justificado/.test(k) ? "" : "chip-warn");
   const claseSev = (k) => (/cr[ií]tic|alta/i.test(k) ? "chip-bad" : /media/i.test(k) ? "chip-warn" : "");
 
@@ -39,11 +40,14 @@
       return;
     }
     av.replaceChildren();
-    aud.hallazgos = Array.isArray(r.data.hallazgos) ? r.data.hallazgos : [];
-    const res = r.data.resumen || {};
-    $("#aud-resumen").replaceChildren(h("p", { class: "small" }, h("strong", {}, `${res.total ?? aud.hallazgos.length} hallazgos`), r.data.generado ? ` · generado ${r.data.generado}` : ""),
-      chipsConteo("Por estado", res.por_estado || contar(aud.hallazgos, "estado"), claseEstado),
-      chipsConteo("Por severidad", res.por_severidad || contar(aud.hallazgos, "severidad"), claseSev));
+    // Los hallazgos resueltos ya no son una amenaza: no se muestran (ni cuentan en el resumen).
+    const todos = Array.isArray(r.data.hallazgos) ? r.data.hallazgos : [];
+    aud.hallazgos = todos.filter((x) => !esResuelto(x.estado));
+    const omitidos = todos.length - aud.hallazgos.length;
+    $("#aud-resumen").replaceChildren(h("p", { class: "small" }, h("strong", {}, `${aud.hallazgos.length} hallazgos`),
+        omitidos ? ` (se omiten ${omitidos} resueltos)` : "", r.data.generado ? ` · generado ${r.data.generado}` : ""),
+      chipsConteo("Por estado", contar(aud.hallazgos, "estado"), claseEstado),
+      chipsConteo("Por severidad", contar(aud.hallazgos, "severidad"), claseSev));
     llenarSelect($("#aud-f-estado"), aud.hallazgos.map((x) => x.estado), "Todos");
     llenarSelect($("#aud-f-sev"), aud.hallazgos.map((x) => x.severidad), "Todas");
     llenarSelect($("#aud-f-grupo"), aud.hallazgos.map((x) => x.grupo), "Todos");

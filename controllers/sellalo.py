@@ -16,7 +16,8 @@ import time
 from flask import Blueprint, Response, current_app, jsonify, render_template, request
 
 from controllers.entradas import booleano, datos, entero
-from models import ataques_sellalo, rubrica
+from models import ataques_sellalo
+from models.auditoria import leer_auditoria
 from models.bloque import MONTO_MAX, nueva_transaccion
 from models.coordinador_ajustes import CoordinadorAjustes
 from models.certificado import generar_certificado, resumen_certificado
@@ -31,10 +32,8 @@ from models.verificacion_detallada import (TIPOS_ALTERACION, alterar_copia, veri
 from verificar_certificado import verificar
 
 sellalo = Blueprint("sellalo", __name__, url_prefix="/api/sellalo")
-paginas_nodo = Blueprint("paginas_nodo", __name__)
-paginas_vistas = Blueprint("paginas_vistas", __name__)   # /rubrica, /ataques y /auditoria: también en modo simulador (con aviso)
+paginas_nodo = Blueprint("paginas_nodo", __name__)   # vistas: / (Nodo), /ataques y /auditoria
 
-MENSAJE_SIMULADOR = "Este proceso no es un nodo Sellalo; arráncalo con --modo nodo."
 TITULO_MAX, INVESTIGADOR_MAX = 120, 80
 BLOQUE_LECTURA = 1 << 20
 MAX_CERTIFICADO = 16 * 1024 * 1024        # certificado subido a verificar (≈ 23 000 bloques de encabezados)
@@ -63,9 +62,7 @@ class ContextoNodo:
         self._callback = None
         self.lock = threading.RLock()
         self._lock_sesion = threading.Lock()
-        self.sesion = {c: 0 for c in CONTADORES_SESION}      # contadores de esta ejecución (/estado, rúbrica)
-        self.tipos_simulados: set[str] = set()               # alteraciones simuladas Y detectadas
-        self.tipos_ataques_rechazados: set[str] = set()
+        self.sesion = {c: 0 for c in CONTADORES_SESION}      # contadores de esta ejecución (/estado)
 
     def contar(self, nombre: str) -> None:
         with self._lock_sesion:
@@ -124,12 +121,6 @@ def _ctx() -> ContextoNodo:
 
 
 @sellalo.before_request
-def _solo_nodo():
-    if current_app.config.get("CONTEXTO_NODO") is None:
-        raise ErrorEstado(MENSAJE_SIMULADOR)
-
-
-@sellalo.before_request
 def _limite_de_cuerpo():
     """AUD-034: sólo las rutas que suben documentos/certificados aceptan cuerpos grandes."""
     if request.path not in RUTAS_CON_SUBIDA:
@@ -143,28 +134,18 @@ def _ok(mensaje: str | None = None, **extra):
     return jsonify(**cuerpo, **extra)
 
 
-# ---------------------------------------------------------------- páginas (modo nodo)
+# ---------------------------------------------------------------- páginas
 @paginas_nodo.get("/")
 def inicio_sellalo():
     return render_template("sellalo.html")
 
 
-@paginas_nodo.get("/simulador")
-def inicio_simulador():
-    return render_template("index.html")
-
-
-@paginas_vistas.get("/rubrica")
-def vista_rubrica():
-    return render_template("rubrica.html")
-
-
-@paginas_vistas.get("/ataques")
+@paginas_nodo.get("/ataques")
 def vista_ataques():
     return render_template("ataques.html")
 
 
-@paginas_vistas.get("/auditoria")
+@paginas_nodo.get("/auditoria")
 def vista_auditoria():
     return render_template("auditoria.html")
 
@@ -293,16 +274,6 @@ def _consistencia(publico: dict, pares: list) -> dict:
     return {"nodos": 1 + len(pares), "con_mi_punta": 1 + sum(1 for p in pares if p.get("punta") == publico["punta"])}
 
 
-def _vista(ctx, publico, pares, consistencia, sesion, en_firma) -> dict:
-    """Datos que consume `models.rubrica` (recorrido y criterios)."""
-    nodo = ctx.nodo
-    with nodo.lock:
-        analisis = rubrica.analizar_cadena(nodo.cadena, nodo.id)
-    return {"nodo": publico, "pares": pares, "consistencia": consistencia, "sesion": sesion, "en_firma": en_firma,
-            "cadena": analisis, "tipos_simulados": set(ctx.tipos_simulados),
-            "tipos_ataques_rechazados": set(ctx.tipos_ataques_rechazados)}
-
-
 def _cuerpo_dificultad(ctx) -> dict:
     """Estado del ajuste de dificultad (C9): vigente, génesis, cotas, mayoría necesaria, historial y propuestas."""
     nodo = ctx.nodo
@@ -354,9 +325,8 @@ def estado():
     consistencia = _consistencia(publico, pares)
     sesion = ctx.sesion_publica()
     en_firma = ctx.coordinador.en_firma()
-    recorrido = rubrica.recorrido(_vista(ctx, publico, pares, consistencia, sesion, en_firma))
     return jsonify(
-        ok=True, nodo=publico, pares=pares, consistencia=consistencia, sesion=sesion, recorrido=recorrido,
+        ok=True, nodo=publico, pares=pares, consistencia=consistencia, sesion=sesion,
         red={"nombre": nodo.genesis["parametros"].get("nombre", "Sellalo"), "hash_genesis": nodo.hash_genesis,
              "puerto_p2p": servidor.puerto if servidor else ctx.puerto_p2p, "direcciones": _direcciones_locales()},
         laboratorios=[{"id": nid, "clave_publica": c["clave_publica"]} for nid, c in cuentas.items()],
@@ -453,48 +423,17 @@ def simular_alteracion():
     resultado.update(copia_alterada=True, alteracion={"tipo": tipo, "bloque": numero, "descripcion": descripcion},
                      cadena_real_intacta=intacta)
     ctx.contar("simulaciones")
-    if not resultado["valida"]:
-        ctx.tipos_simulados.add(tipo)
     return _ok(**resultado)
 
 
 @sellalo.get("/auditoria")
 def auditoria():
     """Estado de la auditoría con IA: lee docs/auditoria/estado.json (lo genera scripts/estado_auditoria.py)."""
-    datos_aud = rubrica.leer_auditoria()
+    datos_aud = leer_auditoria()
     if datos_aud is None:
         raise ErrorEstado("No hay estado de auditoría: ejecuta «python scripts/estado_auditoria.py» para generar "
                           "docs/auditoria/estado.json.")
     return _ok(**datos_aud)
-
-
-@sellalo.get("/entrega")
-def entrega():
-    return _ok(entregables=rubrica.entregables())
-
-
-@sellalo.get("/rubrica")
-def rubrica_ruta():
-    """Tablero de la rúbrica (R1-R8 y EX): estado y evidencias calculados del nodo y del repositorio. Ver las
-    condiciones en `models.rubrica.criterios`."""
-    ctx = _ctx()
-    nodo, servidor = ctx.nodo, ctx.activo()
-    publico = nodo.publico()
-    pares = servidor.pares_publico() if servidor else []
-    consistencia = _consistencia(publico, pares)
-    sesion = ctx.sesion_publica()
-    v = _vista(ctx, publico, pares, consistencia, sesion, ctx.coordinador.en_firma())
-    with nodo.lock:
-        copia = copy.deepcopy(nodo.cadena)
-    v["verificacion"] = verificar_cadena_detallada(copia, nodo.hash_genesis)
-    try:
-        v["clave"] = _clave_publica_info(nodo)
-    except ErrorEntrada:
-        v["clave"] = {"disponible": False, "rechazados": nodo.desbloqueos_rechazados}
-    v["recorrido"] = rubrica.recorrido(v)
-    v["entregables"] = rubrica.entregables()
-    v["auditoria"] = rubrica.leer_auditoria()
-    return _ok(criterios=rubrica.criterios(v), recorrido=v["recorrido"])
 
 
 # ---------------------------------------------------------------- pares
@@ -619,7 +558,7 @@ def prioridad():
     ctx = _ctx()
     sellos = ctx.nodo.prioridad(doc_hash)
     # La barra «Sellar tu cuaderno» consulta sola el sello que sigue: eso no es una consulta del usuario y no debe
-    # contar como evidencia del recorrido (R7) en la rúbrica.
+    # contar como consulta de prioridad en los contadores de la sesión.
     if str(d.get("seguimiento", "")).strip() not in ("1", "true"):
         ctx.contar("prioridad_consultas")
     mensaje = (f"El documento tiene {len(sellos)} sello(s); la prioridad es del más antiguo (bloque "
@@ -701,5 +640,4 @@ def ataque():
     resultado = ataques_sellalo.ejecutar(ctx.nodo, ctx.activo(), tipo, destino)
     if resultado.get("rechazado"):
         ctx.contar("ataques_rechazados")
-        ctx.tipos_ataques_rechazados.add(tipo)
     return jsonify(ok=True, **resultado)

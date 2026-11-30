@@ -254,12 +254,17 @@ class ServidorP2P:
 
 ### Arranque
 
-- `python app.py` / `flask run` → **modo simulador** (como hoy; `/` es el simulador PoW).
+> **Actualización 2026-11-29:** el simulador y la vista Rúbrica se eliminaron. `app.py` sólo arranca nodos (`--modo nodo` se
+> sigue aceptando por compatibilidad y es el único valor); sin `--nodo/--datos/--genesis` termina con un mensaje de uso.
+> Ya no existen `/simulador`, `/rubrica`, `/api/pow/*`, `/api/sellalo/rubrica` ni `/api/sellalo/entrega`, y `/estado`
+> ya no incluye `recorrido`. Las vistas son `/` (Nodo), `/ataques` y `/auditoria`.
+
+- ~~`python app.py` / `flask run` → **modo simulador** (como hoy; `/` es el simulador PoW).~~
 - `python app.py --modo nodo --nodo LAB-A --datos data/demo/LAB-A --genesis data/demo/genesis.json --puerto 5001 --puerto-p2p 6001 --pares 127.0.0.1:6002,127.0.0.1:6003 [--host 127.0.0.1] [--clave data/demo/LAB-A/clave.json]`
   → **modo nodo**: `/` es la página Sellalo (`views/templates/sellalo.html`), `/simulador` el simulador.
   La clave por defecto es `<datos>/clave.json`. El nodo arranca **bloqueado**; al desbloquearse inicia el `ServidorP2P`
   (`0.0.0.0:<puerto-p2p>`) y se conecta a `--pares` (los fallos de conexión van a la bitácora, no detienen nada).
-- En modo simulador, `/api/sellalo/*` responde 409 `"Este proceso no es un nodo Sellalo; arráncalo con --modo nodo."`.
+- ~~En modo simulador, `/api/sellalo/*` responde 409~~ `"Este proceso no es un nodo Sellalo; arráncalo con --modo nodo."`.
 - `MAX_CONTENT_LENGTH` = 25 MiB (documentos). El contenido del documento **nunca** se guarda ni se transmite: sólo su SHA-256.
 
 ### Rutas (`controllers/sellalo.py`, prefijo `/api/sellalo`)
@@ -296,6 +301,10 @@ Persistencia en `<datos>/sellos_en_firma.json` (escritura atómica). Coordinaci�
 
 Contrato completo y auditoría en [`docs/RUBRICA_EN_INTERFAZ.md`](../RUBRICA_EN_INTERFAZ.md) (§3). Implementado en
 `controllers/sellalo.py`, `models/rubrica.py` y `models/verificacion_detallada.py`. Resumen:
+
+> **Actualización 2026-11-29:** se eliminaron la vista y las rutas de la rúbrica (`/rubrica`, `/entrega`, `recorrido` en
+> `/estado`) y `models/rubrica.py`; `leer_auditoria` vive ahora en `models/auditoria.py`. Siguen vigentes `/clave`,
+> `/verificacion`, `/verificacion/simular`, `/auditoria` y los campos de consenso, persistencia, consistencia y sesión.
 
 | Método | Ruta | Contenido |
 |---|---|---|

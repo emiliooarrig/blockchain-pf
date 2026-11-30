@@ -14,17 +14,11 @@
 {% include "_encabezado.html" %}
 
 <main id="app" class="vista-simple">
-  {% if not modo_nodo %}
-  <div class="card aviso-modo" role="status">
-    <strong>Esta vista requiere el modo nodo.</strong> Este proceso corre como simulador, así que el laboratorio de ataques no está disponible (la API responde 409).
-    Arranca el nodo con <code>--modo nodo --laboratorio-ataques</code> o levanta una red local con <code>python scripts/lanzar_red_local.py --labs 3 --lanzar</code>.
-  </div>
-  {% endif %}
   <div id="atq-desactivado" class="card aviso-modo" role="status" hidden>
     <strong>El laboratorio está desactivado en este nodo;</strong> arráncalo con <code>--laboratorio-ataques</code> (los scripts de demo ya lo pasan).
   </div>
 
-  <section class="card" id="seccion-ataques" aria-labelledby="t-ataques"{% if not modo_nodo %} hidden{% endif %}>
+  <section class="card" id="seccion-ataques" aria-labelledby="t-ataques">
     <h2 id="t-ataques">Laboratorio de ataques</h2>
     <p class="section-hint">Cada ataque fabrica una manipulación sobre una <strong>copia</strong> de la cadena y la entrega al propio nodo o a sus pares; la cadena honesta no cambia.
       Demuestra R2 (la verificación detecta la alteración) y R4 (el consenso la rechaza en toda la red).</p>
@@ -63,7 +57,7 @@
     </div>
   </section>
 
-  <section class="card" id="seccion-historial" aria-labelledby="t-historial"{% if not modo_nodo %} hidden{% endif %}>
+  <section class="card" id="seccion-historial" aria-labelledby="t-historial">
     <h2 id="t-historial">Historial de esta sesión</h2>
     <p class="section-hint">Sólo vive en esta página: al recargarla se borra.</p>
     <div class="table-wrap">

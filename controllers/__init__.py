@@ -1,1 +1,1 @@
-from controllers.api import api, paginas
+"""Controladores (rutas Flask) del nodo Sellalo: ver controllers/sellalo.py."""
