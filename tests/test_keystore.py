@@ -9,7 +9,7 @@ import pytest
 from models.cripto import ParClaves, verificar
 from models.errores import ErrorEntrada
 from models.keystore import (CONTRASENA_MIN, ErrorClave, abrir_almacen, cambiar_contrasena, crear_almacen,
-                             derivar_claves, leer_publica)
+                             leer_publica)
 
 CONTRASENA = "una-contrasena-larga"
 OTRA = "otra-contrasena-larga"
@@ -178,15 +178,6 @@ def test_par_claves_generar_y_constructor():
     assert a.publica != b.publica
     with pytest.raises(TypeError):
         ParClaves("una semilla en texto")
-
-
-def test_derivar_claves_es_reproducible_y_depende_de_contrasena_y_sal():
-    a = derivar_claves(CONTRASENA, "sal-1")
-    assert a.publica == derivar_claves(CONTRASENA, "sal-1").publica
-    assert a.publica != derivar_claves(CONTRASENA, "sal-2").publica
-    assert a.publica != derivar_claves(OTRA, "sal-1").publica
-    with pytest.raises(ErrorClave):
-        derivar_claves("corta", "sal-1")
 
 
 def test_script_crear_identidad(tmp_path):

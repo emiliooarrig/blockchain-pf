@@ -5,15 +5,12 @@ es un nodo: sella el **hash SHA-256** de un documento (el contenido nunca sale d
 (**multifirma k-de-n**), la red lo mina y lo **replica** en todos los nodos, y cualquiera puede comprobar la prioridad
 con un **certificado verificable sin conexión**.
 
-Hecho en **Python + Flask**. El proyecto tiene dos modos:
+Hecho en **Python + Flask**. Cada proceso de `app.py` es un **nodo** de la red (un laboratorio): sellos, co-firmas,
+minado, cadena, verificación, certificados, laboratorio de ataques y auditoría. Para levantar una red de prueba sigue el
+[inicio rápido](#inicio-rápido).
 
-| Modo | Para qué | Cómo se abre |
-|---|---|---|
-| **Nodo Sellalo** (proyecto final) | Red real de laboratorios por TCP: sellos, co-firmas, minado, cadena, verificación, certificados, ataques, rúbrica y auditoría | `python app.py --modo nodo …` (o los scripts de abajo) |
-| **Simulador** (medio término) | 10–20 nodos en memoria compitiendo con PoW por rondas | `python app.py` o `flask run` |
-
-> **¿Abriste `http://127.0.0.1:5000` y no ves la rúbrica?** Estás en el **modo simulador**. La red Sellalo, la rúbrica,
-> el laboratorio de ataques y la auditoría están en el **modo nodo**: sigue el [inicio rápido](#inicio-rápido).
+> El simulador en memoria del medio término y la vista «Rúbrica» se eliminaron el 2026-11-29. `python app.py` sin
+> argumentos ya no abre nada: indica que faltan `--nodo`, `--datos` y `--genesis` y cómo lanzar una red local.
 
 ---
 
@@ -89,26 +86,15 @@ python scripts/lanzar_red_local.py --labs 3 --lanzar
 Opciones útiles: `--labs 4`, `--carpeta data/otra-red`, `--puerto-base 5201 --puerto-p2p-base 6201`
 (para tener dos redes a la vez) y `--contrasena-env VAR`.
 
-### Opción 3 · Simulador del medio término
-
-```bash
-python app.py        # o: flask run
-```
-
-Abre http://127.0.0.1:5000. Simulación en memoria de 10 a 20 nodos con PoW (nonces disjuntos, desempate por hash
-menor, recompensa con 6 confirmaciones). No tiene red real ni rúbrica.
-
 ---
 
 ## Recorrido por la interfaz del nodo
 
-Cada nodo tiene cuatro vistas, en las pestañas del encabezado (**Nodo · Rúbrica · Ataques · Auditoría**) más el
-**Simulador**:
+Cada nodo tiene tres vistas, en las pestañas del encabezado (**Nodo · Ataques · Auditoría**):
 
 | Vista | Qué hay |
 |---|---|
 | **Nodo** (`/`) | Diez secciones numeradas (ver abajo), una barra de 5 grupos por rangos (**1–2 Preparar · 3–4 Sellar · 5–7 Minar · 8–9 Comprobar · 10 Cuentas**) y la barra lateral **Sellar tu cuaderno** |
-| **Rúbrica** (`/rubrica`) | Tablero en vivo de cada criterio de la rúbrica (R1–R8 y punto excepcional) con su evidencia, y el recorrido del caso de uso |
 | **Ataques** (`/ataques`) | Laboratorio de ataques: fabrica una manipulación sobre una copia (sello alterado, firma falsa, raíz de Merkle falsa, multifirma incompleta…) y muestra cómo la rechazan este nodo o sus pares. Requiere arrancar con `--laboratorio-ataques` (los scripts ya lo hacen) |
 | **Auditoría** (`/auditoria`) | Hallazgos de la auditoría del código con IA, su decisión, el commit que los corrige y la prueba |
 
@@ -148,7 +134,6 @@ entrada** limpia el seguimiento y el formulario.
 4. En cualquier nodo, **Minado → Iniciar minado**. El bloque se replica y los tres muestran la misma punta.
 5. **Prioridad y certificado**: sube el documento para ver quién lo selló primero y descarga el certificado.
 6. **Verificación → Simular alteración** y la vista **Ataques**: comprueba que los datos alterados se rechazan.
-7. La vista **Rúbrica** se va marcando sola a medida que demuestras cada criterio.
 
 ### Cambiar la dificultad de la red
 
@@ -196,10 +181,10 @@ Ejemplo con dos laboratorios, `LAB-A` (PC 1, IP 192.168.1.10) y `LAB-B` (PC 2, I
 3. **En cada PC**, arranca su nodo:
    ```bash
    # PC 1
-   python app.py --modo nodo --nodo LAB-A --datos data/LAB-A --genesis red/genesis.json \
+   python app.py --nodo LAB-A --datos data/LAB-A --genesis red/genesis.json \
        --puerto 5001 --puerto-p2p 6001 --pares 192.168.1.11:6001 --laboratorio-ataques
    # PC 2
-   python app.py --modo nodo --nodo LAB-B --datos data/LAB-B --genesis red/genesis.json \
+   python app.py --nodo LAB-B --datos data/LAB-B --genesis red/genesis.json \
        --puerto 5001 --puerto-p2p 6001 --pares 192.168.1.10:6001 --laboratorio-ataques
    ```
 4. Abre http://127.0.0.1:5001 en cada PC y desbloquea el nodo. También puedes conectar pares a mano en **Identidad y red**.
@@ -212,7 +197,6 @@ es el puerto P2P, y su saludo va autenticado con la clave de cada laboratorio.
 
 | Opción | Por defecto | Descripción |
 |---|---|---|
-| `--modo simulador\|nodo` | `simulador` | Modo de la aplicación |
 | `--host` | `127.0.0.1` | Interfaz de la página web |
 | `--puerto` (`--port`) | `5000` | Puerto de la página web |
 | `--nodo` | — | Id del laboratorio (p. ej. `LAB-A`) |
@@ -231,7 +215,7 @@ es el puerto P2P, y su saludo va autenticado con la clave de cada laboratorio.
 python -m pytest -q
 ```
 
-Unas 840 pruebas (≈ 2 min). Incluyen una red real de 3 procesos que recorre el caso de uso completo
+Unas 680 pruebas (≈ 2 min). Incluyen una red real de 3 procesos que recorre el caso de uso completo
 (`tests/test_e2e_red.py`), pruebas adversariales de la red y de la API, y una prueba por cada hallazgo corregido de la
 auditoría (`tests/test_auditoria_g*.py`).
 
@@ -239,7 +223,8 @@ auditoría (`tests/test_auditoria_g*.py`).
 
 | Síntoma | Causa y solución |
 |---|---|
-| En `:5000` no aparecen la rúbrica ni las pestañas nuevas | Es el **modo simulador**. Usa la opción 1 o 2. Si el servidor estaba abierto antes de actualizar el código, reinícialo: Flask no recarga plantillas en caliente. |
+| `python app.py` termina con «faltan --nodo, --datos, --genesis» | Ya no hay modo simulador: lanza una red con la opción 1 o 2, o pasa esos argumentos. |
+| No ves los cambios después de actualizar el código | Reinicia los nodos: Flask no recarga plantillas en caliente. |
 | `Address already in use` / el puerto está ocupado | Ya hay otra red o servidor abierto. Ciérralo con Ctrl+C o usa otros puertos (`--puerto-base`, `--http-base`). |
 | "Contraseña incorrecta" al desbloquear | La identidad se creó con otra contraseña. Para la demo local basta borrar `data/demo/` y volver a lanzar (se crea una red nueva). |
 | Los nodos no se conectan entre PCs | Revisa el firewall del puerto P2P, que ambos usen **el mismo** `genesis.json` y que las IP de `--pares` sean las correctas. |
@@ -249,9 +234,9 @@ auditoría (`tests/test_auditoria_g*.py`).
 
 ```
 blockchain-pf/
-├── app.py                      # Flask: modo simulador o modo nodo
+├── app.py                      # Flask: un nodo Sellalo por proceso
 ├── verificar_certificado.py    # verificador independiente de certificados
-├── controllers/                # rutas: simulador (api.py) y nodo Sellalo (sellalo.py)
+├── controllers/                # rutas del nodo (sellalo.py) y validación de entradas (entradas.py)
 ├── models/                     # núcleo, se prueba sin Flask
 │   ├── cripto.py, keystore.py  # SHA-256, Ed25519, almacén de claves (scrypt + AES-256-GCM)
 │   ├── bloque.py, validacion.py, merkle.py, pow.py
@@ -259,8 +244,8 @@ blockchain-pf/
 │   ├── nodo_completo.py        # nodo real: cadena, persistencia, minado, reorganización
 │   ├── red_p2p.py              # red TCP entre nodos (saludo autenticado, difusión, sincronización)
 │   ├── coordinador_sellos.py   # co-firmas entre laboratorios
-│   ├── certificado.py, verificacion_detallada.py, rubrica.py, ataques_sellalo.py
-│   └── red.py, simulador.py, ataques.py   # simulador PoW en memoria
+│   ├── certificado.py, verificacion_detallada.py, ataques_sellalo.py
+│   └── auditoria.py            # estado de la auditoría con IA para la vista /auditoria
 ├── views/                      # plantillas y JS/CSS de las vistas
 ├── scripts/                    # demo_e2e, lanzar_red_local, crear_identidad, inicializar_red, estado_auditoria
 ├── tests/                      # pytest
@@ -270,11 +255,10 @@ blockchain-pf/
 ## Documentación
 
 - [docs/EVIDENCIA_RUBRICA.md](docs/EVIDENCIA_RUBRICA.md): cada criterio de la rúbrica → código, pruebas y paso de la demo.
-- [docs/RUBRICA_EN_INTERFAZ.md](docs/RUBRICA_EN_INTERFAZ.md): cómo se visualiza cada criterio en la interfaz.
 - [docs/diseno/CONTRATOS.md](docs/diseno/CONTRATOS.md): formatos de bloque, sello, almacén de claves, protocolo P2P y API.
 - [docs/auditoria/](docs/auditoria/): auditoría del código con IA (instrucciones, respuestas, hallazgos, triaje y estado).
 - [docs/PLAN_PROYECTO_FINAL.md](docs/PLAN_PROYECTO_FINAL.md): plan del proyecto final.
-- [docs/REPORTE.md](docs/REPORTE.md): reporte del medio término (simulador).
+- [docs/REPORTE.md](docs/REPORTE.md): reporte del medio término (describe el simulador, ya eliminado).
 
 ## Notas
 

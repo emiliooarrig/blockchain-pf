@@ -1,4 +1,4 @@
-"""Navegación entre vistas: Nodo, Rúbrica, Auditoría y Simulador, con encabezado común y barra de 5 grupos."""
+"""Navegación entre vistas: Nodo, Ataques y Auditoría, con encabezado común y barra de 5 grupos."""
 import json
 import os
 import re
@@ -7,13 +7,13 @@ import subprocess
 
 import pytest
 
-from app import create_app, create_app_nodo
+from app import create_app_nodo
 from tests.laboratorios import crear_laboratorios
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESTATICOS = os.path.join(RAIZ, "views", "static")
-JS = [os.path.join(ESTATICOS, n) for n in ("comun.js", "pasos.js", "sellalo.js", "rubrica.js", "ataques.js", "auditoria.js", "app.js")]
-VISTAS = {"/": "nodo", "/rubrica": "rubrica", "/ataques": "ataques", "/auditoria": "auditoria", "/simulador": "simulador"}
+JS = [os.path.join(ESTATICOS, n) for n in ("comun.js", "pasos.js", "sellalo.js", "ataques.js", "auditoria.js")]
+VISTAS = {"/": "nodo", "/ataques": "ataques", "/auditoria": "auditoria"}
 
 
 @pytest.fixture(scope="module")
@@ -26,11 +26,6 @@ def nodo(tmp_path_factory):
     return app.test_client()
 
 
-@pytest.fixture(scope="module")
-def simulador():
-    return create_app().test_client()
-
-
 def pestanas(html):
     return re.findall(r'<(?:a|span) class="vista-tab[^"]*"([^>]*)>([^<]+)<', html)
 
@@ -40,25 +35,10 @@ def test_vistas_responden_200_en_modo_nodo(nodo, ruta):
     assert nodo.get(ruta).status_code == 200
 
 
-@pytest.mark.parametrize("ruta", ["/rubrica", "/ataques", "/auditoria"])
-def test_rubrica_ataques_y_auditoria_en_modo_simulador_avisan(simulador, ruta):
-    r = simulador.get(ruta)
-    assert r.status_code == 200
-    assert "requiere el modo nodo" in r.get_data(as_text=True)
-    assert simulador.get("/api/sellalo/rubrica").status_code == 409
-    assert simulador.get("/api/sellalo/auditoria").status_code == 409
-
-
 def test_nodo_ya_no_trae_rubrica_recorrido_auditoria_ni_entrega(nodo):
     html = nodo.get("/").get_data(as_text=True)
     for s in ("rubrica", "recorrido", "auditoria", "entrega"):
         assert f"seccion-{s}" not in html
-
-
-def test_rubrica_tiene_tablero_y_recorrido(nodo):
-    html = nodo.get("/rubrica").get_data(as_text=True)
-    assert 'id="rubrica-grid"' in html and 'id="recorrido-lista"' in html
-    assert "rubrica.js" in html and "comun.js" in html
 
 
 def test_auditoria_tiene_la_tabla_y_rutas_en_texto(nodo):
@@ -68,21 +48,14 @@ def test_auditoria_tiene_la_tabla_y_rutas_en_texto(nodo):
 
 
 @pytest.mark.parametrize("ruta,activa", list(VISTAS.items()))
-def test_selector_de_vistas_con_cinco_pestanas_y_la_activa_marcada(nodo, ruta, activa):
+def test_selector_de_vistas_con_tres_pestanas_y_la_activa_marcada(nodo, ruta, activa):
     html = nodo.get(ruta).get_data(as_text=True)
     tabs = pestanas(html)
-    assert [t for _, t in tabs] == ["Nodo", "Rúbrica", "Ataques", "Auditoría", "Simulador"]
+    assert [t for _, t in tabs] == ["Nodo", "Ataques", "Auditoría"]
+    assert "Rúbrica" not in html and "Simulador" not in html and "aria-disabled" not in html
     marcadas = [attrs for attrs, _ in tabs if 'aria-current="page"' in attrs]
     assert len(marcadas) == 1 and f'data-vista="{activa}"' in marcadas[0]
     assert 'aria-label="Vistas de la aplicación"' in html
-
-
-def test_simulador_en_modo_simulador_deshabilita_vistas_del_nodo(simulador):
-    tabs = pestanas(simulador.get("/").get_data(as_text=True))
-    assert [t for _, t in tabs] == ["Nodo", "Rúbrica", "Ataques", "Auditoría", "Simulador"]
-    deshabilitadas = [t for attrs, t in tabs if 'aria-disabled="true"' in attrs]
-    assert deshabilitadas == ["Nodo", "Rúbrica", "Ataques", "Auditoría"]
-    assert all("title=" in attrs for attrs, t in tabs if t in deshabilitadas)
 
 
 def test_nodo_tiene_exactamente_cinco_grupos_en_la_barra_secundaria(nodo):
@@ -98,7 +71,7 @@ def test_nodo_tiene_exactamente_cinco_grupos_en_la_barra_secundaria(nodo):
 
 
 def test_las_otras_vistas_no_tienen_barra_de_grupos(nodo):
-    for ruta in ("/rubrica", "/ataques", "/auditoria"):
+    for ruta in ("/ataques", "/auditoria"):
         assert "data-grupo=" not in nodo.get(ruta).get_data(as_text=True)
 
 

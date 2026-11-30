@@ -124,7 +124,6 @@ h3 { font-size: 1rem; font-weight: 700; }
 }
 .topbar h1 { font-size: 1.6rem; font-weight: 800; }
 .subtitle { margin: 4px 0 0; color: var(--blue-200); font-size: .9rem; max-width: 60ch; }
-.topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 /* ---------- Layout ---------- */
 main { max-width: 1280px; margin: -48px auto 0; padding: 0 16px 64px; display: grid; gap: 24px; }
@@ -173,8 +172,6 @@ select { cursor: pointer; padding-right: 8px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 .btn-ghost { background: transparent; color: var(--accent); border-color: var(--border); box-shadow: none; }
 .btn-ghost:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: none; }
-.btn-on-dark { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .28); color: #fff; box-shadow: none; }
-.btn-on-dark:hover:not(:disabled) { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .45); box-shadow: none; }
 .btn-danger { background: transparent; color: var(--bad); border-color: var(--bad); box-shadow: none; }
 .btn-danger:hover:not(:disabled) { background: var(--bad-bg); border-color: var(--bad); box-shadow: none; }
 .btn-small { font-size: .78rem; padding: 4px 12px; min-height: 30px; margin-top: 12px; }
@@ -192,9 +189,6 @@ select { cursor: pointer; padding-right: 8px; }
   font-size: .75rem; font-weight: 700; background: var(--accent-soft-2); color: var(--accent);
   border-radius: 999px; padding: 2px 10px;
 }
-.flash { padding: 12px 16px; border-radius: var(--radius-sm); font-size: .9rem; word-break: break-all; box-shadow: var(--shadow-sm); }
-.flash-ok { background: var(--ok-bg); color: var(--ok); }
-.flash-error { background: var(--bad-bg); color: var(--bad); }
 
 /* ---------- Barra de sincronía ---------- */
 .sync-banner {
@@ -214,17 +208,13 @@ select { cursor: pointer; padding-right: 8px; }
 .form .check input { width: auto; margin-top: 3px; }
 .row-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .form .row-buttons .btn { justify-self: auto; }
-.mine-form { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; margin-bottom: 16px; }
-.mine-form .check, .mine-form .row-buttons { grid-column: 1 / -1; }
-@media (max-width: 1000px) { .mine-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .form-grid, .mine-form { grid-template-columns: 1fr; } }
+
+@media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
 .subhead { margin: 18px 0 8px; font-size: .9rem; display: flex; gap: 8px; align-items: center; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: .85rem; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 600; }
 .inline-label select { padding: 6px 10px; }
-.btn-accent { background: var(--live); border-color: var(--live); }
-.btn-accent:hover:not(:disabled) { background: var(--sky-600); border-color: var(--sky-600); }
 .btn-small { margin-top: 0; }
 
 /* ---------- Listas de transacciones ---------- */
@@ -257,68 +247,18 @@ select { cursor: pointer; padding-right: 8px; }
 .table tbody tr:hover { background: var(--accent-soft); }
 .table .row-bad { background: var(--bad-bg); }
 .table .acciones { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.small-table { max-height: 260px; overflow: auto; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-.dot-ok { background: var(--ok); }
-.dot-bad { background: var(--bad); }
 .badge-idle { background: var(--code-bg); color: var(--muted); }
 .badge-live { background: var(--accent-soft-2); color: var(--accent); animation: pulse-badge 1.4s ease-in-out infinite; }
 @keyframes pulse-badge { 50% { opacity: .55; } }
 
 /* ---------- Minado PoW ---------- */
-.race-banner {
-  display: none; padding: 12px 16px; border-radius: var(--radius-sm); margin-bottom: 12px;
-  font-weight: 600; background: var(--accent-soft); color: var(--text); border: 1px solid var(--border);
-}
-.race-banner.show { display: block; }
-.race-banner.win { background: linear-gradient(135deg, var(--blue-700), var(--blue-500)); color: #fff; border-color: transparent; box-shadow: var(--shadow-lg); }
-.pow-meta { font-size: .82rem; color: var(--muted); margin-bottom: 12px; }
-.miners-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.miner {
-  position: relative; overflow: hidden; min-width: 0; padding: 12px; border-radius: var(--radius-sm);
-  border: 1px solid var(--border); background: var(--surface-2); transition: border-color .2s, box-shadow .2s, opacity .2s;
-}
-.miner::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--border); }
-.miner-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.avatar {
-  width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none;
-  font-weight: 800; font-size: .85rem; color: #fff; background: var(--blue-700);
-}
-.miner-status { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.miner-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
-.miner-stats > div { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; min-width: 0; }
-.miner-stats dt { font-size: .62rem; font-weight: 600; text-transform: uppercase; color: var(--muted); }
-.miner-stats dd { margin: 0; font-size: .85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.miner .hash-box { font-size: .68rem; }
-.status-minando::before { background: var(--live); }
-.status-minando .miner-status { color: var(--live); }
-.status-ganador { border-color: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg), var(--shadow-lg); }
-.status-ganador::before { background: var(--ok); }
-.status-ganador .miner-status { color: var(--ok); }
-.status-ganador .avatar { background: var(--ok); }
-.status-detenido { opacity: .55; }
-.zeros-partial { color: var(--live); font-weight: 800; }
 
-.hash-box {
-  background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
-  padding: 5px 8px; font-size: .72rem; word-break: break-all;
-}
 
 /* ---------- Cadena ---------- */
-.chain { display: flex; align-items: stretch; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x proximity; }
-.chain::-webkit-scrollbar { height: 10px; }
-.chain::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
-.chain-more { flex: 0 0 auto; align-self: center; padding: 0 16px; color: var(--muted); font-size: .85rem; }
 .block {
   flex: 0 0 300px; scroll-snap-align: start; border: 2px solid var(--ok); border-radius: var(--radius); padding: 14px;
   background: var(--surface); display: flex; flex-direction: column; gap: 3px; min-width: 0; box-shadow: var(--shadow-sm);
 }
-.block-genesis { border-style: dashed; }
-.block-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.block-fields { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0 0 4px; font-size: .8rem; }
-.block-fields dt { color: var(--muted); }
-.block-fields dd { margin: 0; }
-.hash-label { font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 6px; }
 .hash-main { font-weight: 600; }
 .zeros { color: var(--zeros); font-weight: 800; }
 .link { flex: 0 0 36px; display: grid; place-items: center; color: var(--ok); font-size: 1.5rem; font-weight: 700; }
@@ -328,8 +268,6 @@ select { cursor: pointer; padding-right: 8px; }
 .entry .mono { word-break: break-all; }
 
 /* ---------- Casos y bitácora ---------- */
-.case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-.btn-case { text-align: left; font-size: .82rem; }
 .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 640px; overflow: auto; font-size: .83rem; }
 .log li { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: baseline; padding: 6px 10px; border-radius: 6px; background: var(--surface-2); border-left: 3px solid var(--border); }
 .ev-time { color: var(--muted); font-size: .74rem; }
@@ -350,7 +288,6 @@ select { cursor: pointer; padding-right: 8px; }
 }
 .toast-ok { border-left-color: var(--ok); }
 .toast-error { border-left-color: var(--bad); color: var(--bad); }
-.toast-caso { border-left-color: var(--live); }
 .toast.salir { opacity: 0; transform: translateY(8px); }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -402,7 +339,6 @@ fieldset.autores legend { padding: 0 6px; font-size: .82rem; font-weight: 600; }
 .par-div { color: var(--bad); }
 .lock-badge.is-open { background: var(--ok-bg); color: var(--ok); }
 .lock-badge.is-locked { background: var(--warn-bg); color: var(--warn); }
-.bloqueado-nota { color: var(--warn); font-size: .8rem; }
 .log li { grid-template-columns: auto auto minmax(0, 1fr); }
 .log li span:last-child { word-break: break-word; }
 .ev-p2p { border-left-color: var(--live); }
@@ -436,21 +372,6 @@ fieldset.autores legend { padding: 0 6px; font-size: .82rem; font-weight: 600; }
 .marca-na { background: var(--code-bg); color: var(--muted); }
 .chip .marca { width: 16px; height: 16px; margin-right: 4px; }
 .aviso { margin: 8px 0; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px dashed var(--border); color: var(--muted); font-size: .85rem; }
-.rubrica-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.crit { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 14px; border: 1px solid var(--border); border-top: 4px solid var(--muted); border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
-.crit-demostrado { border-top-color: var(--ok); }
-.crit-parcial { border-top-color: var(--warn); }
-.crit header { display: flex; gap: 8px; align-items: baseline; width: 100%; }
-.crit h3 { margin: 0; font-size: .92rem; flex: 1; min-width: 0; }
-.crit-id { font-family: var(--mono); font-weight: 800; color: var(--accent); }
-.evidencias { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .8rem; width: 100%; }
-.evidencias li { display: flex; align-items: flex-start; }
-.crit .btn-small { margin-top: auto; text-decoration: none; display: inline-flex; align-items: center; }
-.recorrido { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.paso { display: flex; gap: 12px; align-items: flex-start; padding: 8px 12px; border-left: 3px solid var(--border); }
-.paso-ok { border-left-color: var(--ok); }
-.paso-num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; background: var(--code-bg); color: var(--muted); }
-.paso-ok .paso-num { background: var(--ok-bg); color: var(--ok); }
 .clave-panel { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
 .kv-plano { border-top: 0; padding-top: 0; margin-top: 8px; }
 .kv-plano dd { min-width: 0; }
@@ -497,7 +418,7 @@ fieldset.autores legend { padding: 0 6px; font-size: .82rem; font-weight: 600; }
 /* Auditoría: los ids AUD-0NN no se parten */
 #aud-tabla-wrap td:first-child { white-space: nowrap; font-family: var(--mono); }
 
-/* Aviso en modo simulador: dónde está la rúbrica */
+/* Avisos de configuración del nodo (p. ej. laboratorio de ataques desactivado) */
 .aviso-modo { border-left: 4px solid var(--accent); background: var(--accent-soft); margin-bottom: 1rem; }
 .aviso-modo pre { margin: .4rem 0; overflow-x: auto; }
 
@@ -509,7 +430,6 @@ fieldset.autores legend { padding: 0 6px; font-size: .82rem; font-weight: 600; }
 .vista-tab { padding: 7px 18px; border-radius: 9px; font-size: .9rem; font-weight: 600; text-decoration: none; color: #fff; white-space: nowrap; }
 a.vista-tab:hover { background: rgba(255, 255, 255, .18); }
 .vista-tab[aria-current="page"] { background: #fff; color: var(--blue-950); }
-.vista-tab.is-disabled { opacity: .5; cursor: not-allowed; }
 .sellalo main.vista-simple { margin-top: -48px; }
 .con-grupos .topbar { padding-bottom: 24px; }
 
@@ -710,3 +630,7 @@ a.vista-tab:hover { background: rgba(255, 255, 255, .18); }
 }
 .verif-panel .sim-campos select { text-overflow: ellipsis; }
 @media (max-width: 420px) { .verif-panel .sim-campos { grid-template-columns: 1fr; } }
+
+/* Ataques: `.form label` (grid) y `.form input` (100 %) pesan más que `.atq-opcion`; el radio va a la izquierda. */
+.form .atq-opcion { display: flex; align-items: flex-start; font-weight: 400; }
+.form .atq-opcion input[type="radio"] { width: auto; flex: none; margin-top: 3px; }

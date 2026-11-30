@@ -1,5 +1,11 @@
 # La rúbrica en la interfaz web · auditoría y diseño
 
+> **Histórico.** El 2026-11-29 se eliminaron la vista «Rúbrica» (`/rubrica`), sus rutas (`/api/sellalo/rubrica`,
+> `/api/sellalo/entrega`, `recorrido` en `/estado`) y `models/rubrica.py`, junto con el simulador del medio término.
+> Siguen en la interfaz los paneles que demuestran cada proceso (clave, consenso, consistencia, persistencia,
+> verificación, certificado con camino Merkle, multifirma) y las vistas Ataques y Auditoría. La evidencia por rubro
+> está en [EVIDENCIA_RUBRICA.md](EVIDENCIA_RUBRICA.md).
+
 > 2026-11-27. Objetivo: que **cada proceso de la rúbrica final** (`rubrica_proyecto_blockchain.pdf`) se pueda **ver** en la
 > página del nodo Sellalo (`/` en modo nodo), no sólo comprobar en pruebas o en la terminal.
 

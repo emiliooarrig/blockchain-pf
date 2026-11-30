@@ -1,55 +1,49 @@
 """Auditoría con IA · pruebas de regresión del grupo G2 (API e interfaz)."""
 import pytest
 
-from app import create_app
+from app import create_app_nodo
 from tests.test_sellalo_api import app_nodo, desbloqueado, labs, nodo, estado  # noqa: F401  (fixtures)
 
-
-@pytest.fixture
-def sim():
-    app = create_app()
-    app.config["TESTING"] = True
-    return app.test_client()
+# Desde que se eliminó el simulador (2026-11-29) estas regresiones corren contra el nodo Sellalo: la defensa
+# (app.proteger_escrituras y cabeceras_de_seguridad) es la misma para toda escritura bajo /api/.
+ESCRITURA = "/api/sellalo/bloquear"      # idempotente: sirve para probar la defensa sin efectos
 
 
 # ---------------------------------------------------------------- AUD-003
-@pytest.mark.parametrize("ruta", ["/api/pow/transacciones/aleatoria", "/api/sellalo/bloquear"])
-def test_aud_003_origin_ajeno_rechazado(sim, nodo, ruta):
-    c = nodo if "sellalo" in ruta else sim
-    r = c.post(ruta, json={}, headers={"Origin": "http://evil.example"})
+def test_aud_003_origin_ajeno_rechazado(nodo):
+    r = nodo.post(ESCRITURA, json={}, headers={"Origin": "http://evil.example"})
     assert r.status_code == 403 and r.get_json()["ok"] is False
-    r = c.post(ruta, json={}, headers={"Origin": "null"})
+    r = nodo.post(ESCRITURA, json={}, headers={"Origin": "null"})
     assert r.status_code == 403
 
 
 @pytest.mark.parametrize("valor", ["cross-site", "same-site"])
-def test_aud_003_sec_fetch_site_ajeno_rechazado(sim, valor):
-    r = sim.post("/api/pow/transacciones/aleatoria", json={}, headers={"Sec-Fetch-Site": valor})
+def test_aud_003_sec_fetch_site_ajeno_rechazado(nodo, valor):
+    r = nodo.post(ESCRITURA, json={}, headers={"Sec-Fetch-Site": valor})
     assert r.status_code == 403 and r.get_json()["ok"] is False
 
 
 @pytest.mark.parametrize("host", ["evil.example", "evil.example:5000", "127.0.0.1.evil.example"])
-def test_aud_003_host_ajeno_rechazado(sim, host):
-    r = sim.post("/api/pow/transacciones/aleatoria", json={}, headers={"Host": host})
+def test_aud_003_host_ajeno_rechazado(nodo, host):
+    r = nodo.post(ESCRITURA, json={}, headers={"Host": host})
     assert r.status_code in (400, 403) and r.get_json()["ok"] is False
 
 
-def test_aud_003_interfaz_propia_y_clientes_sin_origin_funcionan(sim, nodo):
+def test_aud_003_interfaz_propia_y_clientes_sin_origin_funcionan(nodo):
     for host in ("127.0.0.1:5000", "localhost:5000", "[::1]:5000", "localhost"):
-        r = sim.post("/api/pow/transacciones/aleatoria", json={},
-                     headers={"Host": host, "Origin": f"http://{host}", "Sec-Fetch-Site": "same-origin"})
+        r = nodo.post(ESCRITURA, json={}, headers={"Host": host, "Origin": f"http://{host}", "Sec-Fetch-Site": "same-origin"})
         assert r.status_code == 200, (host, r.get_json())
-    assert sim.post("/api/pow/transacciones/aleatoria", json={}).status_code == 200     # curl: sin Origin
-    assert nodo.post("/api/sellalo/bloquear", json={}, headers={"Origin": "http://localhost"}).status_code == 200
+    assert nodo.post(ESCRITURA, json={}).status_code == 200                     # curl: sin Origin
     # las lecturas no se ven afectadas
-    assert sim.get("/api/pow/estado", headers={"Origin": "http://evil.example"}).status_code == 200
+    assert nodo.get("/api/sellalo/estado", headers={"Origin": "http://evil.example"}).status_code == 200
 
 
-def test_aud_003_host_configurado_permitido():
-    app = create_app(host_http="nodo.lab.local")
+def test_aud_003_host_configurado_permitido(labs, tmp_path):
+    _, genesis, rutas = labs
+    app = create_app_nodo(str(tmp_path / "d"), genesis, "LAB-A", puerto_p2p=0, ruta_clave=rutas["LAB-A"],
+                          host_p2p="127.0.0.1", host_http="nodo.lab.local")
     app.config["TESTING"] = True
-    c = app.test_client()
-    r = c.post("/api/pow/transacciones/aleatoria", json={}, headers={"Host": "nodo.lab.local:5000"})
+    r = app.test_client().post(ESCRITURA, json={}, headers={"Host": "nodo.lab.local:5000"})
     assert r.status_code == 200
 
 
@@ -104,9 +98,9 @@ def test_aud_032_argumento_pares_resuelve_nombres():
 
 
 # ---------------------------------------------------------------- AUD-033
-@pytest.mark.parametrize("ruta", ["/", "/api/pow/estado", "/static/app.js", "/no-existe"])
-def test_aud_033_cabeceras_de_seguridad(sim, ruta):
-    h = sim.get(ruta).headers
+@pytest.mark.parametrize("ruta", ["/", "/api/sellalo/estado", "/static/sellalo.js", "/no-existe"])
+def test_aud_033_cabeceras_de_seguridad(nodo, ruta):
+    h = nodo.get(ruta).headers
     csp = h["Content-Security-Policy"]
     assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp and "script-src 'self'" in csp
     assert "fonts.googleapis.com" in csp and "fonts.gstatic.com" in csp
@@ -162,35 +156,18 @@ def test_aud_035_direcciones_locales_en_cache(nodo, monkeypatch):
 
 
 # ---------------------------------------------------------------- AUD-036
-def test_aud_036_aleatoria_informa_las_creadas_antes_del_limite(sim, monkeypatch):
-    from models.errores import ErrorEstado
-    red = sim.application.config["SIMULADOR"].red("pow")
-    original, cuenta = red.transaccion_aleatoria, {"n": 0}
-
-    def con_limite():
-        cuenta["n"] += 1
-        if cuenta["n"] > 3:
-            raise ErrorEstado("La lista de pendientes está llena.")
-        return original()
-    monkeypatch.setattr(red, "transaccion_aleatoria", con_limite)
-    r = sim.post("/api/pow/transacciones/aleatoria", json={"cantidad": 6})
-    cuerpo = r.get_json()
-    assert r.status_code == 200 and cuerpo["ok"] and "3" in cuerpo["mensaje"] and "llena" in cuerpo["mensaje"]
-    assert len(red.publico()["pendientes"]) == 3
-    r = sim.post("/api/pow/transacciones/aleatoria", json={"cantidad": 2})     # ahora no se crea ninguna: error
-    assert r.status_code == 409
+# Era del simulador (POST /api/pow/transacciones/aleatoria): resuelto por eliminación junto con el simulador.
 
 
 # ---------------------------------------------------------------- AUD-037
-@pytest.mark.parametrize("ruta", ["/api/pow/minar/cancelar"])
-def test_aud_037_json_con_cuerpo_vacio_en_rutas_sin_parametros(sim, ruta):
-    r = sim.post(ruta, data=b"", content_type="application/json")
+def test_aud_037_json_con_cuerpo_vacio_en_rutas_sin_parametros(nodo):
+    r = nodo.post(ESCRITURA, data=b"", content_type="application/json")
     assert r.status_code != 400, r.get_json()
 
 
-def test_aud_037_cuerpo_vacio_con_json_en_ruta_con_parametros_sigue_siendo_error_claro(sim):
-    r = sim.post("/api/pow/transacciones", data=b"", content_type="application/json")
-    assert r.status_code == 400 and "emisor" in r.get_json()["error"].lower() or r.status_code == 400
+def test_aud_037_cuerpo_vacio_con_json_en_ruta_con_parametros_sigue_siendo_error_claro(desbloqueado):
+    r = desbloqueado.post("/api/sellalo/transferencias", data=b"", content_type="application/json")
+    assert r.status_code == 400 and r.get_json()["ok"] is False and r.get_json()["error"]
 
 
 # ---------------------------------------------------------------- coordinación con AUD-004 (parte G2)

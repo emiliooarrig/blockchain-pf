@@ -1,6 +1,5 @@
-{# Encabezado común de las vistas. Variables: vista ('nodo'|'rubrica'|'ataques'|'auditoria'|'simulador'), con_estado (bool), subtitulo. #}
-{% set pestanas = [('nodo', '/', 'Nodo'), ('rubrica', '/rubrica', 'Rúbrica'), ('ataques', '/ataques', 'Ataques'), ('auditoria', '/auditoria', 'Auditoría'),
-                   ('simulador', '/simulador' if modo_nodo else '/', 'Simulador')] %}
+{# Encabezado común de las vistas. Variables: vista ('nodo'|'ataques'|'auditoria'), con_estado (bool), subtitulo. #}
+{% set pestanas = [('nodo', '/', 'Nodo'), ('ataques', '/ataques', 'Ataques'), ('auditoria', '/auditoria', 'Auditoría')] %}
 <header class="topbar">
   <div class="topbar-fila">
     <div class="brand">
@@ -32,8 +31,6 @@
     {% for clave, ruta, texto in pestanas %}
       {% if clave == vista %}
     <a class="vista-tab" href="{{ ruta }}" aria-current="page" data-vista="{{ clave }}">{{ texto }}</a>
-      {% elif not modo_nodo and clave != 'simulador' %}
-    <span class="vista-tab is-disabled" aria-disabled="true" data-vista="{{ clave }}" title="Requiere el modo nodo (arranca con --modo nodo).">{{ texto }}</span>
       {% else %}
     <a class="vista-tab" href="{{ ruta }}" data-vista="{{ clave }}">{{ texto }}</a>
       {% endif %}

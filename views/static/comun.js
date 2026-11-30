@@ -26,7 +26,7 @@
   const lista = (x) => (Array.isArray(x) ? x : x && typeof x === "object" ? Object.keys(x) : []);
   const mostrar = (el, v) => { el.hidden = !v; };
 
-  // Hash con los ceros iniciales resaltados (igual que en el simulador).
+  // Hash con los ceros iniciales resaltados.
   function hashCeros(hash) {
     const s = String(hash || "");
     const ceros = (s.match(/^0*/) || [""])[0];

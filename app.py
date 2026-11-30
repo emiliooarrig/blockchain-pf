@@ -1,6 +1,7 @@
-"""Simulador de blockchain con Proof of Work (Flask + MVC).
+"""Sellalo: nodo de la red de sellado de cuadernos de laboratorio (Flask + MVC, PoW + multifirma).
 
-Ejecutar:  flask run      (o bien: python app.py)
+Un nodo:  python app.py --nodo LAB-A --datos <carpeta> --genesis <genesis.json> [--pares ip:puerto,...]
+Red local de prueba (3 laboratorios):  python scripts/lanzar_red_local.py --lanzar  (ver README)
 """
 import argparse
 import json
@@ -11,9 +12,7 @@ from urllib.parse import urlsplit
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from controllers import api, paginas
-from controllers.sellalo import ContextoNodo, paginas_nodo, paginas_vistas, resolver_host, sellalo
-from models import Simulador
+from controllers.sellalo import ContextoNodo, paginas_nodo, resolver_host, sellalo
 from models.coordinador_ajustes import CoordinadorAjustes
 from models.coordinador_sellos import CoordinadorSellos
 from models.errores import ErrorEntrada
@@ -47,16 +46,15 @@ def _nombre_host(netloc: str) -> str:
     return netloc.rsplit(":", 1)[0] if ":" in netloc else netloc
 
 
-def create_app(reproducible: bool = False, contrasena: str | None = None, contexto_nodo: ContextoNodo | None = None,
-               host_http: str | None = None, laboratorio_ataques: bool = False) -> Flask:
-    """Modo simulador por defecto; con `contexto_nodo` (ver create_app_nodo) es un nodo de la red Sellalo.
+def create_app(contexto_nodo: ContextoNodo, host_http: str | None = None, laboratorio_ataques: bool = False) -> Flask:
+    """Aplicación Flask de un nodo de la red Sellalo (el contexto lo arma create_app_nodo).
 
-    `host_http` es el --host configurado (además de los locales). `laboratorio_ataques` habilita en modo nodo el
-    endpoint de ataques de demostración (AUD-017)."""
+    `host_http` es el --host configurado (además de los locales). `laboratorio_ataques` habilita el endpoint de
+    ataques de demostración (AUD-017)."""
     app = Flask(__name__,
                 template_folder=os.path.join(BASE_DIR, "views", "templates"),
                 static_folder=os.path.join(BASE_DIR, "views", "static"))
-    app.config["MAX_CONTENT_LENGTH"] = MAX_DOCUMENTO if contexto_nodo else 64 * 1024
+    app.config["MAX_CONTENT_LENGTH"] = MAX_DOCUMENTO
     app.config["CONTEXTO_NODO"] = contexto_nodo
     app.config["LABORATORIO_ATAQUES"] = laboratorio_ataques
     hosts_permitidos = set(HOSTS_LOCALES)
@@ -65,15 +63,8 @@ def create_app(reproducible: bool = False, contrasena: str | None = None, contex
     app.config["JSON_SORT_KEYS"] = False
     app.json.sort_keys = False
     app.json.ensure_ascii = False
-    app.config["SIMULADOR"] = Simulador(reproducible=reproducible, contrasena=contrasena)
-    app.register_blueprint(paginas_nodo if contexto_nodo else paginas)
-    app.register_blueprint(paginas_vistas)
-    app.register_blueprint(api)
+    app.register_blueprint(paginas_nodo)
     app.register_blueprint(sellalo)
-
-    @app.context_processor
-    def modo():
-        return {"modo_nodo": contexto_nodo is not None}
 
     @app.before_request
     def proteger_escrituras():
@@ -117,7 +108,7 @@ def create_app(reproducible: bool = False, contrasena: str | None = None, contex
         # Red de seguridad: nunca se muestra un traceback al usuario; el detalle queda en el log del servidor.
         app.logger.exception("Error no controlado en %s %s", request.method, request.path)
         return jsonify(ok=False, error=f"Error interno inesperado ({type(exc).__name__}); el estado de la "
-                                       f"simulación no se modificó."), 500
+                                       f"nodo no se modificó."), 500
 
     return app
 
@@ -157,15 +148,17 @@ def create_app_nodo(dir_datos: str, ruta_genesis: str, nodo_id: str, puerto_p2p:
     return create_app(contexto_nodo=contexto, host_http=host_http, laboratorio_ataques=laboratorio_ataques)
 
 
-app = create_app()
+USO_RAPIDO = ("Para levantar una red local de prueba con 3 laboratorios: python scripts/lanzar_red_local.py --lanzar "
+              "(ver README).")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sellalo: simulador de blockchain y nodo de la red de sellado.")
-    parser.add_argument("--modo", choices=("simulador", "nodo"), default="simulador")
+    parser = argparse.ArgumentParser(description="Sellalo: nodo de la red de sellado de cuadernos de laboratorio.",
+                                     epilog=USO_RAPIDO)
+    parser.add_argument("--modo", choices=("nodo",), default="nodo", help=argparse.SUPPRESS)   # compatibilidad
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", "--puerto", dest="port", type=int, default=5000, help="puerto HTTP")
-    nodo = parser.add_argument_group("modo nodo")
+    nodo = parser.add_argument_group("nodo")
     nodo.add_argument("--nodo", help="id del laboratorio (por ejemplo LAB-A)")
     nodo.add_argument("--datos", help="carpeta de datos del nodo")
     nodo.add_argument("--genesis", help="archivo genesis.json de la red")
@@ -176,21 +169,19 @@ def main() -> None:
                       help="habilita el endpoint de ataques de demostración (usa la clave del laboratorio)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    instancia = app
-    if args.modo == "nodo":
-        faltan = [n for n in ("nodo", "datos", "genesis") if not getattr(args, n)]
-        if faltan:
-            parser.error("--modo nodo requiere " + ", ".join(f"--{n}" for n in faltan))
-        if not 1 <= args.puerto_p2p <= 65535:
-            parser.error("--puerto-p2p debe estar entre 1 y 65535")
-        try:
-            instancia = create_app_nodo(args.datos, args.genesis, args.nodo, args.puerto_p2p,
-                                        parsear_pares(args.pares), args.clave, host_http=args.host,
-                                        laboratorio_ataques=args.laboratorio_ataques)
-        except ErrorEntrada as exc:
-            parser.exit(1, f"Error: {exc}\n")
-        print(f"Nodo {args.nodo} bloqueado. Desbloquéalo en http://{args.host}:{args.port}/ "
-              f"(P2P: puerto {args.puerto_p2p}).", flush=True)
+    faltan = [n for n in ("nodo", "datos", "genesis") if not getattr(args, n)]
+    if faltan:
+        parser.error("faltan " + ", ".join(f"--{n}" for n in faltan) + ". " + USO_RAPIDO)
+    if not 1 <= args.puerto_p2p <= 65535:
+        parser.error("--puerto-p2p debe estar entre 1 y 65535")
+    try:
+        instancia = create_app_nodo(args.datos, args.genesis, args.nodo, args.puerto_p2p,
+                                    parsear_pares(args.pares), args.clave, host_http=args.host,
+                                    laboratorio_ataques=args.laboratorio_ataques)
+    except ErrorEntrada as exc:
+        parser.exit(1, f"Error: {exc}\n")
+    print(f"Nodo {args.nodo} bloqueado. Desbloquéalo en http://{args.host}:{args.port}/ "
+          f"(P2P: puerto {args.puerto_p2p}).", flush=True)
     instancia.run(host=args.host, port=args.port, debug=False, threaded=True)
 
 

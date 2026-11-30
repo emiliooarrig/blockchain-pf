@@ -23,7 +23,6 @@ CONTRASENA_MIN = 10
 CONTRASENA_MAX = 256
 ID_VALIDO = re.compile(r"^[A-Z0-9-]{2,16}$")
 SCRYPT_N, SCRYPT_R, SCRYPT_P, LARGO_CLAVE = 2**15, 8, 1, 32
-SCRYPT_N_SIMULADOR = 2**14
 N_MAX_ACEPTADO = 2**20          # un archivo alterado no puede pedir una cantidad absurda de memoria
 LARGO_SAL, LARGO_NONCE = 16, 12
 LARGO_CIFRADO = 32 + 16         # clave privada + etiqueta de autenticación GCM
@@ -165,12 +164,6 @@ def cambiar_contrasena(ruta: str, actual: str, nueva: str) -> None:
     _validar_contrasena(nueva)
     par, doc = _abrir(ruta, actual)
     _escribir(ruta, _documento(par, doc["id"], nueva))
-
-
-def derivar_claves(contrasena: str, sal: str) -> ParClaves:
-    """Claves reproducibles para el simulador: scrypt(contraseña, sal) → semilla Ed25519."""
-    _validar_contrasena(contrasena)
-    return ParClaves.desde_bytes(_kdf(contrasena, sal.encode("utf-8"), SCRYPT_N_SIMULADOR))
 
 
 def metadatos_publicos(ruta: str) -> dict:

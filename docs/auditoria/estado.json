@@ -1,13 +1,13 @@
 {
-  "generado": "2026-11-27T19:04:26Z",
+  "generado": "2026-11-30T03:59:46Z",
   "resumen": {
     "total": 62,
     "por_decision": {
-      "C": 49,
+      "C": 44,
       "CP": 4,
       "D": 2,
-      "NA": 5,
-      "RE": 2
+      "NA": 3,
+      "RE": 9
     },
     "por_severidad": {
       "Alta": 7,
@@ -15,10 +15,10 @@
       "Baja": 38
     },
     "por_estado": {
-      "corregido": 15,
-      "justificado": 7,
-      "pendiente": 37,
-      "resuelto_por_eliminacion": 3
+      "corregido": 14,
+      "justificado": 5,
+      "pendiente": 33,
+      "resuelto_por_eliminacion": 10
     }
   },
   "hallazgos": [
@@ -90,7 +90,7 @@
       "categoria": "Error de lógica",
       "grupo": "G3-nucleo",
       "decision": "C",
-      "accion": "El génesis de la red Sellalo fija `parametros.dificultad`; todo bloque debe usar exactamente esa dificultad (el minero ya no la elige). `inicializar_red.py --dificultad` (por defecto 4). El simulador conserva la dificultad configurable que pide la guía. El límite residual (51 % del trabajo) se documenta.",
+      "accion": "El génesis de la red Sellalo fija `parametros.dificultad`; todo bloque debe usar exactamente esa dificultad (el minero ya no la elige). `inicializar_red.py --dificultad` (por defecto 4). El simulador conservaba la dificultad configurable que pedía la guía (se eliminó el 2026-11-29). El límite residual (51 % del trabajo) se documenta.",
       "estado": "corregido",
       "commits": [
         "376d50f",
@@ -398,9 +398,9 @@
       "severidad": "Media",
       "categoria": "Código muerto o duplicado",
       "grupo": "G4-limpieza",
-      "decision": "NA",
-      "accion": "Las reglas de pendientes difieren a propósito (en el simulador el saldo comprometido incluía apuestas PoS, ya eliminadas; en la red, sellos sin saldo). Se comparten las constantes (AUD-055).",
-      "estado": "justificado",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: el simulador (`models/red.py`) se eliminó el 2026-11-29; sólo queda la admisión de pendientes de `NodoCompleto`. (Decisión original: NA, las reglas diferían a propósito.)",
+      "estado": "resuelto_por_eliminacion",
       "commits": [],
       "prueba": null,
       "pruebas": []
@@ -412,9 +412,9 @@
       "severidad": "Media",
       "categoria": "Código muerto o duplicado",
       "grupo": "G4-limpieza",
-      "decision": "C",
-      "accion": "Una sola función de copia JSON pura en `models/cripto.py`.",
-      "estado": "pendiente",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: con el simulador se eliminó `models/red.py` (`_copia_json`) el 2026-11-29; sólo queda el pipeline de `NodoCompleto` (`_json_puro`). (Decisión original: una sola función de copia JSON pura.)",
+      "estado": "resuelto_por_eliminacion",
       "commits": [],
       "prueba": null,
       "pruebas": []
@@ -600,16 +600,14 @@
       "severidad": "Baja",
       "categoria": "Manejo de excepciones",
       "grupo": "G2-api",
-      "decision": "C",
-      "accion": "Respuesta indica cuántas transacciones se crearon antes del error.",
-      "estado": "corregido",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: corregido en `e0ff60a`; la ruta `POST /api/pow/transacciones/aleatoria` se eliminó con el simulador el 2026-11-29.",
+      "estado": "resuelto_por_eliminacion",
       "commits": [
         "e0ff60a"
       ],
-      "prueba": "tests/test_auditoria_g2.py::test_aud_036_aleatoria_informa_las_creadas_antes_del_limite",
-      "pruebas": [
-        "tests/test_auditoria_g2.py::test_aud_036_aleatoria_informa_las_creadas_antes_del_limite"
-      ]
+      "prueba": null,
+      "pruebas": []
     },
     {
       "id": "AUD-037",
@@ -693,9 +691,9 @@
       "severidad": "Baja",
       "categoria": "Error de lógica",
       "grupo": "G3-nucleo",
-      "decision": "NA",
-      "accion": "El simulador aplica la regla (d) de la guía de medio término (\"cadena válida más larga\") explícitamente; la red real usa trabajo acumulado. Decisión de diseño documentada.",
-      "estado": "justificado",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: el simulador PoW (regla «cadena válida más larga») se eliminó el 2026-11-29; la red sólo decide por trabajo acumulado. (Decisión original: NA, decisión de diseño.)",
+      "estado": "resuelto_por_eliminacion",
       "commits": [],
       "prueba": null,
       "pruebas": []
@@ -707,9 +705,9 @@
       "severidad": "Baja",
       "categoria": "Seguridad",
       "grupo": "G3-nucleo",
-      "decision": "C",
-      "accion": "Minado de ataques fuera de `red.lock` y con dificultad acotada.",
-      "estado": "pendiente",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: `models/ataques.py` (ataques del simulador) se eliminó el 2026-11-29; el laboratorio de ataques del nodo es `models/ataques_sellalo.py`. (Decisión original: minado de ataques fuera de `red.lock`.)",
+      "estado": "resuelto_por_eliminacion",
       "commits": [],
       "prueba": null,
       "pruebas": []
@@ -861,9 +859,9 @@
       "severidad": "Baja",
       "categoria": "Código muerto o duplicado",
       "grupo": "G4-limpieza",
-      "decision": "C",
-      "accion": "Una sola `_rango`.",
-      "estado": "pendiente",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: las dos `_rango` (`models/pow.py` y `models/red.py`) se eliminaron con el simulador el 2026-11-29; queda sólo `controllers/entradas.entero`.",
+      "estado": "resuelto_por_eliminacion",
       "commits": [],
       "prueba": null,
       "pruebas": []
@@ -917,9 +915,9 @@
       "severidad": "Baja",
       "categoria": "Código muerto o duplicado",
       "grupo": "G4-limpieza",
-      "decision": "C",
-      "accion": "`_ok` compartida.",
-      "estado": "pendiente",
+      "decision": "RE",
+      "accion": "Resuelto por eliminación: `controllers/api.py` (blueprint del simulador) se eliminó el 2026-11-29; queda un solo `_ok` en `controllers/sellalo.py`.",
+      "estado": "resuelto_por_eliminacion",
       "commits": [],
       "prueba": null,
       "pruebas": []

@@ -1,4 +1,4 @@
-"""R2 · Bloque v2: raíz de Merkle en el encabezado, firma del minero en PoW y claves reproducibles con contraseña."""
+"""R2 · Bloque v2: raíz de Merkle en el encabezado y firma del minero en PoW (cadena construida según los contratos)."""
 import json
 
 import pytest
@@ -7,14 +7,14 @@ from models import merkle
 from models.bloque import EXCLUIDOS_HASH, ErrorValidacion, copiar, hash_bloque, preparar_hasher
 from models.cripto import sha256_hex
 from models.validacion import validar_cadena
-from tests.conftest import CONTRASENA_PRUEBA, minar, nueva_red
+from tests.cadena_v2 import construir_cadena
 
 
 @pytest.fixture
 def cadena_pow():
-    red = nueva_red("pow")
-    minar(red, 2)
-    return red, copiar(red.referencia().cadena)
+    """(claves por laboratorio, cadena génesis + 4 bloques PoW firmados con transferencias y sellos)."""
+    cadena, claves = construir_cadena(1)
+    return claves, copiar(cadena)
 
 
 def _validar(cadena):
@@ -106,10 +106,10 @@ def test_firma_minero_alterada(cadena_pow):
 
 
 def test_firma_minero_de_otro_nodo(cadena_pow):
-    red, cadena = cadena_pow
+    claves, cadena = cadena_pow
     b = cadena[1]
-    otro = next(n for n in red.nodos if n.id != b["proponente"])
-    b["firma_minero"] = otro.claves.firmar(bytes.fromhex(b["hash"]))
+    otro = next(nid for nid in claves if nid != b["proponente"])
+    b["firma_minero"] = claves[otro].firmar(bytes.fromhex(b["hash"]))
     with pytest.raises(ErrorValidacion, match="firma_minero inválida"):
         _validar(cadena)
 
@@ -137,87 +137,15 @@ def test_firma_minero_con_formato_invalido(cadena_pow, valor):
 
 
 def test_robar_el_bloque_cambiando_el_proponente_exige_su_clave(cadena_pow):
-    red, cadena = cadena_pow
+    claves, cadena = cadena_pow
     b = cadena[1]
-    original = red.nodo(b["proponente"])
-    ladron = next(n for n in red.nodos if n is not original)
-    b["proponente"] = ladron.id
-    _remina(b, original.claves)
+    original = b["proponente"]
+    ladron = next(nid for nid in claves if nid != original)
+    b["proponente"] = ladron
+    _remina(b, claves[original])
     with pytest.raises(ErrorValidacion, match="firma_minero inválida"):    # la firma es del minero original
         _validar(cadena[:2])
-    _remina(b, ladron.claves)
+    _remina(b, claves[ladron])
     _validar(cadena[:2])                                       # el ladrón sí puede firmar su propio bloque...
     with pytest.raises(ErrorValidacion, match="hash_anterior no coincide"):
         _validar(cadena)                                       # ...pero el bloque siguiente ya no enlaza
-
-
-# ---------------------------------------------------------------- simulador con contraseña
-def _publicas(red):
-    return [n.claves.publica for n in red.nodos]
-
-
-def test_misma_contrasena_y_semilla_dan_las_mismas_claves_y_el_mismo_genesis():
-    from models.red import Red
-    a = Red("pow", 10, 5, 100, 50, reproducible=True, contrasena=CONTRASENA_PRUEBA)
-    b = Red("pow", 10, 5, 100, 50, reproducible=True, contrasena=CONTRASENA_PRUEBA)
-    assert _publicas(a) == _publicas(b) and a.nodos[0].cadena[0]["hash"] == b.nodos[0].cadena[0]["hash"]
-    assert len(set(_publicas(a))) == 10
-
-
-def test_otra_contrasena_o_semilla_cambia_las_claves():
-    from models.red import Red
-    a = Red("pow", 10, 5, 100, 50, reproducible=True, contrasena=CONTRASENA_PRUEBA)
-    assert _publicas(a) != _publicas(Red("pow", 10, 5, 100, 50, reproducible=True, contrasena="otra-contrasena-123"))
-    assert _publicas(a) != _publicas(Red("pow", 10, 6, 100, 50, reproducible=True, contrasena=CONTRASENA_PRUEBA))
-
-
-def test_sin_contrasena_las_claves_son_aleatorias():
-    from models.red import Red
-    a, b = Red("pow", 10, 5, 100, 50, reproducible=True), Red("pow", 10, 5, 100, 50, reproducible=True)
-    assert _publicas(a) != _publicas(b)
-
-
-def test_la_simulacion_con_contrasena_es_identica_bloque_a_bloque():
-    a, b = nueva_red("pow", semilla=11), nueva_red("pow", semilla=11)
-    minar(a, 2)
-    minar(b, 2)
-    assert a.referencia().cadena == b.referencia().cadena
-
-
-def test_la_contrasena_no_se_filtra(cliente):
-    secreta = "una-contrasena-muy-secreta"
-    resp = cliente.post("/api/pow/simulacion", json={"n": 10, "semilla": 3, "contrasena": secreta})
-    assert resp.status_code == 200
-    estado = cliente.get("/api/pow/estado")
-    assert secreta not in estado.get_data(as_text=True) and secreta not in resp.get_data(as_text=True)
-    assert "contrasena" not in estado.get_json()["parametros"]
-    app_sim = cliente.application.config["SIMULADOR"]
-    red = app_sim.red("pow")
-    assert secreta not in json.dumps(list(red.bitacora)) and secreta not in repr(red.parametros)
-
-
-def test_reproducibilidad_por_la_api_con_contrasena(cliente):
-    def claves():
-        return [n["clave_publica"] for n in cliente.get("/api/pow/estado").get_json()["nodos"]]
-
-    cuerpo = {"n": 10, "semilla": 9, "contrasena": "contrasena-reproducible"}
-    assert cliente.post("/api/pow/simulacion", json=cuerpo).status_code == 200
-    primera = claves()
-    assert cliente.post("/api/pow/simulacion", json=cuerpo).status_code == 200
-    assert claves() == primera
-    assert cliente.post("/api/pow/simulacion", json={"n": 10, "semilla": 9}).status_code == 200
-    assert claves() != primera
-
-
-@pytest.mark.parametrize("valor,fragmento", [("corta", "al menos 10"), (12345678901, "texto"), ("x" * 300, "no puede pasar"),
-                                             (["a"], "texto")])
-def test_contrasena_invalida_por_la_api(cliente, valor, fragmento):
-    antes = cliente.get("/api/pow/estado").get_json()["nodos"][0]["clave_publica"]
-    resp = cliente.post("/api/pow/simulacion", json={"n": 10, "contrasena": valor})
-    assert resp.status_code == 400 and fragmento in resp.get_json()["error"]
-    assert str(valor) not in resp.get_json()["error"] or isinstance(valor, int)
-    assert cliente.get("/api/pow/estado").get_json()["nodos"][0]["clave_publica"] == antes
-
-
-def test_contrasena_vacia_equivale_a_no_enviarla(cliente):
-    assert cliente.post("/api/pow/simulacion", json={"n": 10, "contrasena": ""}).status_code == 200
