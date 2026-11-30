@@ -2,7 +2,9 @@
 
 Uso:
     python scripts/demo_e2e.py                      # lanza 3 nodos locales, recorre el guion y los cierra
-    python scripts/demo_e2e.py --dejar-abiertos     # igual, pero deja los nodos corriendo al terminar
+    python scripts/demo_e2e.py --dejar-abiertos     # red lista para usar: 3 nodos desbloqueados y conectados,
+                                                    # cadena vacía (sólo el génesis); quedan abiertos hasta Ctrl+C
+    python scripts/demo_e2e.py --dejar-abiertos --guion-completo   # recorre el guion y luego los deja abiertos
     python scripts/demo_e2e.py --urls http://127.0.0.1:5001,http://127.0.0.1:5002,http://127.0.0.1:5003 \
         --contrasena-env SELLALO_CLAVE              # usa nodos ya lanzados (todos con la misma contraseña)
 
@@ -26,7 +28,7 @@ import uuid
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
-from models.keystore import crear_almacen  # noqa: E402
+from models.keystore import ErrorClave, crear_almacen  # noqa: E402
 from scripts.inicializar_red import construir_genesis  # noqa: E402
 
 IDS = ("LAB-A", "LAB-B", "LAB-C")
@@ -515,6 +517,15 @@ class Guion:
         self.say(f"  {self.b.id} se resincronizó con la red (altura {base + 1}).")
         self.ev["altura_final"] = base + 1
 
+    def preparar(self) -> dict:
+        """Sólo el paso 1: nodos desbloqueados y en malla, sin sellos, transacciones ni bloques (cadena = génesis)."""
+        self.paso1_desbloquear()
+        alturas = {n.id: n.resumen()[0] for n in self.todos}
+        self.exigir(all(a == 0 for a in alturas.values()), f"la cadena no está vacía: alturas {alturas}")
+        self.exigir(all(not n.pendientes() for n in self.todos), "hay transacciones pendientes")
+        self.say("\nRed lista: 3 nodos desbloqueados y conectados; la cadena sólo tiene el génesis (altura 0).")
+        return self.ev
+
     def ejecutar(self) -> dict:
         t0 = time.monotonic()
         self.paso1_desbloquear()
@@ -541,7 +552,11 @@ def main(argv=None) -> int:
     ap.add_argument("--carpeta", help="carpeta de trabajo (por defecto una temporal)")
     ap.add_argument("--urls", help="URLs de 3 nodos ya lanzados, separadas por comas (en vez de lanzarlos)")
     ap.add_argument("--contrasena-env", metavar="VAR", help="variable de entorno con la contraseña de los nodos")
-    ap.add_argument("--dejar-abiertos", action="store_true", help="no cerrar los nodos al terminar")
+    ap.add_argument("--dejar-abiertos", action="store_true",
+                    help="red lista para usar: desbloquea y conecta los nodos, NO recorre el guion (cadena sólo con "
+                         "el génesis) y los deja abiertos hasta Ctrl+C")
+    ap.add_argument("--guion-completo", action="store_true",
+                    help="con --dejar-abiertos: recorre el guion completo antes de dejar los nodos abiertos")
     ap.add_argument("--http-base", type=int, default=5101, help="primer puerto HTTP (5101)")
     ap.add_argument("--p2p-base", type=int, default=6101, help="primer puerto P2P (6101)")
     args = ap.parse_args(argv)
@@ -560,12 +575,19 @@ def main(argv=None) -> int:
     else:
         contrasena = contrasena or ("demo-" + secrets.token_hex(8))
         print(f"Preparando 3 identidades cifradas y el génesis en {carpeta} …")
-        red = RedLocal(carpeta, contrasena, http_base=args.http_base, p2p_base=args.p2p_base)
+        try:
+            red = RedLocal(carpeta, contrasena, http_base=args.http_base, p2p_base=args.p2p_base)
+        except ErrorClave:
+            print(f"Error: «{carpeta}» ya contiene una red. Usa otra --carpeta (o bórrala) para empezar con una "
+                  f"cadena nueva.", file=sys.stderr)
+            return 2
         red.lanzar_todos()
         print("Nodos lanzados: " + ", ".join(f"{n.id} {n.url} (P2P {n.p2p})" for n in red.nodos.values()))
+    solo_preparar = args.dejar_abiertos and not args.urls and not args.guion_completo
     codigo = 0
     try:
-        Guion(red, contrasena, os.path.join(carpeta, "evidencia")).ejecutar()
+        guion = Guion(red, contrasena, os.path.join(carpeta, "evidencia"))
+        guion.preparar() if solo_preparar else guion.ejecutar()
     except AssertionError as exc:
         print(f"\nFALLÓ EL GUION: {exc}", file=sys.stderr)
         codigo = 1

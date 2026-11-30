@@ -38,10 +38,11 @@ pip install -r requirements.txt
 
 ## Inicio rápido
 
-### Opción 1 · Demostración completa en un comando (recomendada)
+### Opción 1 · Red lista en un comando (recomendada)
 
-Levanta 3 laboratorios (LAB-A, LAB-B, LAB-C) en tu PC, recorre todo el caso de uso (sello multifirma, co-firma,
-minado, réplica, certificado, ataque rechazado, partición de red y reinicio de un nodo) y **deja los nodos abiertos**:
+Levanta 3 laboratorios (LAB-A, LAB-B, LAB-C) en tu PC con identidades cifradas y un génesis nuevo, los **desbloquea y
+conecta entre sí**, y los **deja abiertos con la cadena vacía** (sólo el bloque génesis, altura 0, sin sellos ni
+transacciones), listos para recorrer el caso de uso desde la interfaz:
 
 ```bash
 python scripts/demo_e2e.py --dejar-abiertos
@@ -55,7 +56,8 @@ Abre en el navegador:
 | LAB-B | http://127.0.0.1:5102 |
 | LAB-C | http://127.0.0.1:5103 |
 
-Los nodos quedan desbloqueados y con datos. Para cerrarlos, pulsa **Ctrl+C** en la terminal.
+Los nodos quedan desbloqueados y conectados, con la cadena vacía. Para cerrarlos, pulsa **Ctrl+C** en la terminal.
+Cada ejecución crea una red nueva en una carpeta temporal (con `--carpeta` debe ser una carpeta que no tenga ya una red).
 Si quieres poder volver a desbloquearlos desde la interfaz, fija tú la contraseña con una variable de entorno:
 
 ```bash
@@ -67,8 +69,10 @@ python scripts/demo_e2e.py --dejar-abiertos --contrasena-env SELLALO_PW
 SELLALO_PW="una-contraseña-larga" python scripts/demo_e2e.py --dejar-abiertos --contrasena-env SELLALO_PW
 ```
 
-Sin `--dejar-abiertos`, el script recorre el guion, imprime la evidencia de cada paso y cierra los nodos (sirve como
-**plan B** de la presentación).
+Sin `--dejar-abiertos`, el script recorre el guion completo (sello multifirma, co-firma, minado, réplica, certificado,
+ataque rechazado, partición de red y reinicio de un nodo), imprime la evidencia de cada paso y cierra los nodos (sirve
+como **plan B** de la presentación). Con `--dejar-abiertos --guion-completo` recorre el guion y después deja los nodos
+abiertos con esos datos.
 
 ### Opción 2 · Red local vacía para usarla tú mismo
 
