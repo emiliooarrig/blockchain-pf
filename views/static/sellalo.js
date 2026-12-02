@@ -226,6 +226,9 @@
     const b = $("#minado-badge");
     b.textContent = n.minando ? "minando" : "detenido";
     b.className = `badge ${n.minando ? "badge-live" : "badge-idle"}`;
+    // Borde animado del panel: al añadirse la clase, el rectángulo se vuelve a dibujar desde cero.
+    $("#panel-minero").classList.toggle("minando", !!n.minando);
+    $("#minero-estado-txt").textContent = `Minando${st.bloque ? ` el bloque #${st.bloque}` : ""}${st.dificultad ? ` · dificultad ${st.dificultad}` : ""}…`;
     $("#st-intentos").textContent = num(st.intentos);
     $("#st-hs").textContent = num(Math.round(st.hashes_por_s || 0));
     $("#st-nonce").textContent = num(st.nonce);
@@ -350,10 +353,115 @@
     ponerDeshabilitado("btn-tx", "Desbloquea el nodo para firmar la transferencia.");
   }
 
+  // ---------------------------------------------------------------- anuncios a pantalla completa
+  // Compara cada /estado con el anterior: si un laboratorio (este nodo o un par, que lo informa en su PING) empieza a
+  // minar, o si la punta avanza con un bloque nuevo, lo anuncia. El primer estado sólo fija la referencia.
+  const anuncio = { listo: false, mineros: new Set(), punta: "", altura: -1, cola: [], actual: null, timer: 0, foco: null, el: null };
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICONOS = {
+    // pico de minero
+    inicio: ["M14.5 4.5c2.8-.6 5.4.2 6.5 1.3-1.6-.2-3.6.2-5.3 1.1", "M9.5 4.5c-2.8-.6-5.4.2-6.5 1.3 1.6-.2 3.6.2 5.3 1.1",
+             "M7 6.5c1.5-1.2 3.2-1.8 5-1.8s3.5.6 5 1.8", "M12 6v14", "M10 20h4"],
+    // trofeo
+    ganador: ["M8 21h8", "M12 17v4", "M7 4h10v5a5 5 0 0 1-10 0V4Z", "M17 5h2.5a1.5 1.5 0 0 1 1.5 1.5V7a4 4 0 0 1-4 4",
+              "M7 5H4.5A1.5 1.5 0 0 0 3 6.5V7a4 4 0 0 0 4 4"],
+  };
+  function icono(tipo) {
+    const s = document.createElementNS(SVG_NS, "svg");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8",
+      "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" })) s.setAttribute(k, v);
+    for (const d of ICONOS[tipo]) { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); s.append(p); }
+    return s;
+  }
+  function chipLab(id, propio, clase = "") { return h("span", { class: `anuncio-lab ${clase}` }, propio ? `${id} (yo)` : id); }
+
+  function contenidoAnuncio(a) {
+    const yo = a.yo;
+    if (a.tipo === "inicio") {
+      const quien = a.nuevos.length === 1 ? (a.nuevos[0] === yo ? `Tu laboratorio (${yo}) comenzó a minar` : `${a.nuevos[0]} comenzó a minar`)
+        : `${a.nuevos.join(", ")} comenzaron a minar`;
+      return [h("p", { class: "anuncio-eyebrow" }, "Prueba de trabajo"), h("h2", { id: "anuncio-titulo" }, "¡Inició el minado!"),
+        h("p", { class: "anuncio-texto" }, `${quien}. Cada laboratorio busca el nonce que dé un hash con los ceros requeridos; el primero en encontrarlo gana el bloque.`),
+        h("p", { class: "anuncio-sub" }, "Minando ahora"),
+        h("div", { class: "anuncio-labs" }, ...a.mineros.map((id) => chipLab(id, id === yo, "lab-activo")))];
+    }
+    const b = a.bloque, gane = b.proponente === yo;
+    const rivales = a.rivales.filter((id) => id !== b.proponente);
+    return [h("p", { class: "anuncio-eyebrow" }, `Bloque #${b.numero} minado`),
+      h("h2", { id: "anuncio-titulo" }, gane ? "¡Tu laboratorio ganó el minado!" : `¡${b.proponente} ganó el minado!`),
+      h("div", { class: "anuncio-labs" }, chipLab(b.proponente || "–", gane, "lab-ganador")),
+      h("p", { class: "anuncio-texto" }, `Encontró primero un hash válido con dificultad ${b.dificultad ?? "–"} y ${b.transacciones} `
+        + `transacción${b.transacciones === 1 ? "" : "es"}. Los demás laboratorios lo verifican y lo agregan a su cadena.`),
+      h("p", { class: "anuncio-hash mono" }, hashCeros(b.hash)),
+      rivales.length ? h("p", { class: "anuncio-sub" }, `También minaban: ${rivales.join(", ")}`) : null].filter((x) => x != null);
+  }
+
+  function cerrarAnuncio() {
+    clearTimeout(anuncio.timer);
+    if (!anuncio.el || anuncio.el.hidden) return;
+    anuncio.el.hidden = true; anuncio.actual = null;
+    document.removeEventListener("keydown", teclaAnuncio, true);
+    if (anuncio.cola.length) { setTimeout(siguienteAnuncio, 250); return; }
+    if (anuncio.foco && document.contains(anuncio.foco)) anuncio.foco.focus({ preventScroll: true });
+    anuncio.foco = null;
+  }
+  function teclaAnuncio(ev) { if (ev.key === "Escape" || ev.key === "Enter") { ev.preventDefault(); cerrarAnuncio(); } }
+
+  function siguienteAnuncio() {
+    const a = anuncio.cola.shift();
+    if (!a) return;
+    if (!anuncio.el) {
+      const cerrar = h("button", { class: "btn anuncio-cerrar", type: "button" }, "Entendido");
+      cerrar.addEventListener("click", cerrarAnuncio);
+      anuncio.el = h("div", { class: "anuncio", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "anuncio-titulo", hidden: true },
+        h("div", { class: "anuncio-tarjeta" }, h("div", { class: "anuncio-icono" }), h("div", { class: "anuncio-cuerpo" }), cerrar,
+          h("div", { class: "anuncio-tiempo" }, h("span", {}))));
+      anuncio.el.addEventListener("click", (ev) => { if (ev.target === anuncio.el) cerrarAnuncio(); });
+      document.body.append(anuncio.el);
+    }
+    const el = anuncio.el, tarjeta = el.firstChild;
+    if (el.hidden) anuncio.foco = document.activeElement;
+    anuncio.actual = a;
+    tarjeta.className = `anuncio-tarjeta anuncio-${a.tipo}`;
+    tarjeta.querySelector(".anuncio-icono").replaceChildren(icono(a.tipo));
+    tarjeta.querySelector(".anuncio-cuerpo").replaceChildren(...contenidoAnuncio(a));
+    const barra = tarjeta.querySelector(".anuncio-tiempo span");      // reinicia la animación de la cuenta regresiva
+    barra.style.animation = "none"; void barra.offsetWidth; barra.style.animation = "";
+    el.hidden = false;
+    document.addEventListener("keydown", teclaAnuncio, true);
+    tarjeta.querySelector(".anuncio-cerrar").focus({ preventScroll: true });
+    clearTimeout(anuncio.timer);
+    anuncio.timer = setTimeout(cerrarAnuncio, 6000);
+  }
+
+  function anunciar(a) {
+    // Con minado continuo los bloques llegan seguidos: un anuncio nuevo del mismo tipo sustituye al que espera o al visible.
+    anuncio.cola = anuncio.cola.filter((x) => x.tipo !== a.tipo);
+    if (anuncio.actual && anuncio.actual.tipo === a.tipo && !anuncio.el.hidden) { anuncio.cola.unshift(a); siguienteAnuncio(); return; }
+    anuncio.cola.push(a);
+    if (!anuncio.actual) siguienteAnuncio();
+  }
+
+  function vigilarMinado(e) {
+    const n = e.nodo;
+    const mineros = new Set((e.pares || []).filter((p) => p.minando === true).map((p) => p.id));
+    if (n.minando) mineros.add(n.id);
+    const previos = anuncio.mineros, puntaPrevia = anuncio.punta, alturaPrevia = anuncio.altura;
+    anuncio.mineros = mineros; anuncio.punta = n.punta; anuncio.altura = n.altura;
+    if (!anuncio.listo) { anuncio.listo = true; return; }
+    const nuevos = [...mineros].filter((id) => !previos.has(id)).sort();
+    if (nuevos.length) anunciar({ tipo: "inicio", yo: n.id, nuevos, mineros: [...mineros].sort() });
+    const tope = (n.ultimos_bloques || [])[0];
+    if (tope && tope.numero > 0 && n.punta !== puntaPrevia && tope.numero > alturaPrevia) {
+      anunciar({ tipo: "ganador", yo: n.id, bloque: tope, rivales: [...new Set([...previos, ...mineros])].sort() });
+    }
+  }
+
   function render(e) {
     renderEncabezado(e); renderBanda(e); renderRed(e); renderFormularios(e); renderFirmas(e);
     renderDificultad(e); renderMinado(e); renderCadena(e); renderCuentas(e); renderBitacora(e); renderBotones(e);
     renderConsistencia(e); renderPersistencia(e); renderConsenso(e);
+    vigilarMinado(e);
     if (window.Pasos) window.Pasos.actualizar(e);
   }
 
@@ -415,14 +523,9 @@
     document.querySelectorAll("#autores-lista input:checked").forEach((i) => fd.append("autores", i.value));
     enviar($("#btn-sellar"), "/sellos", { metodo: "POST", form: fd }, (d) => {
       const s = d.sello || {};
+      // La confirmación la da el toast del servidor y el avance lo sigue la barra de pasos (que también
+      // rellena el hash en «Consultar un documento» cuando el sello queda en un bloque).
       if (window.Pasos) window.Pasos.seguir({ id: s.id, doc_hash: s.doc_hash, titulo: tituloSello });
-      const box = $("#sello-resultado");
-      box.className = "resultado ok";
-      box.replaceChildren(
-        h("p", {}, h("strong", {}, "Hash del documento (doc_hash):")), h("p", { class: "mono" }, s.doc_hash || ""),
-        h("p", {}, "Estado: ", h("span", { class: "chip" }, s.estado === "pendiente" ? "pendiente de minado" : "en firma"),
-          ` · firmas ${lista(s.firmas).length || s.firmas || 0}/${s.umbral}`));
-      mostrar(box, true);
       f.elements.archivo.value = ""; f.elements.titulo.value = ""; f.elements.investigador.value = "";
     });
   });
@@ -466,9 +569,9 @@
     box.replaceChildren(
       h("p", { class: "mono small" }, r.data.doc_hash),
       primero ? h("p", {}, h("strong", { class: "ok-text" }, "Documento sellado.")) : h("p", {}, h("strong", {}, "El documento no está sellado en esta cadena.")),
-      primero ? bloqueSello(primero, "Prioridad") : null,
-      resto.length ? h("h3", { class: "subhead" }, `Sellos posteriores (${resto.length})`) : null,
-      ...resto.map((s) => bloqueSello(s, "Posterior")));
+      ...[primero ? bloqueSello(primero, "Prioridad") : null,
+        resto.length ? h("h3", { class: "subhead" }, `Sellos posteriores (${resto.length})`) : null,
+        ...resto.map((s) => bloqueSello(s, "Posterior"))].filter((x) => x != null));   // replaceChildren escribe null como texto
     mostrar(box, true);
   });
   $("#in-prio-hash").addEventListener("input", () => { ui.hashPrio = ""; $("#btn-cert").disabled = !/^[0-9a-fA-F]{64}$/.test($("#in-prio-hash").value.trim()); });
@@ -510,7 +613,7 @@
     const res = d.resumen;
     const detalle = typeof d.detalle === "string" ? d.detalle : null;   // si es un objeto, ya lo cubre `resumen`
     box.className = `resultado ${d.valido ? "ok" : "bad"}`;
-    box.replaceChildren(
+    box.replaceChildren(...[
       h("p", {}, h("strong", { class: d.valido ? "ok-text" : "bad-text" }, d.valido ? "Certificado válido" : "Certificado NO válido")),
       h("p", {}, d.motivo),
       detalle ? h("p", { class: "small muted" }, detalle) : null,
@@ -520,7 +623,7 @@
         h("dt", {}, "Bloque"), h("dd", {}, res.bloque ?? "–"), h("dt", {}, "Fecha"), h("dd", {}, res.fecha || "–"),
         h("dt", {}, "Confirmaciones"), h("dd", {}, res.confirmaciones ?? "–")) : null,
       pasosCertificado(d.pasos), diagramaMerkle(d.merkle),
-      h("p", {}, d.misma_red ? h("span", { class: "chip chip-ok" }, "De esta misma red") : h("span", { class: "chip chip-warn" }, "De otra red (génesis distinto)")));
+      h("p", {}, d.misma_red ? h("span", { class: "chip chip-ok" }, "De esta misma red") : h("span", { class: "chip chip-warn" }, "De otra red (génesis distinto)"))].filter((x) => x != null));
     mostrar(box, true);
   });
 

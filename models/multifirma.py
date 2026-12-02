@@ -128,4 +128,5 @@ def registrar_sello(estado, tx, sid: str, numero: int | None, indice: int) -> No
     """Anota el sello en estado.sellos (orden de cadena: el primero de cada documento tiene la prioridad)."""
     estado.sellos.setdefault(tx["doc_hash"], []).append({
         "id": sid, "numero": numero, "indice": indice, "timestamp": tx["timestamp"], "laboratorio": tx["laboratorio"],
-        "autores": list(tx["autores"]), "titulo": tx["titulo"], "investigador": tx["investigador"]})
+        "autores": list(tx["autores"]), "titulo": tx["titulo"], "investigador": tx["investigador"],
+        "umbral": tx["umbral"], "firmas": [a for a in tx["autores"] if a in tx["firmas"]]})

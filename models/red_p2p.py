@@ -101,6 +101,7 @@ class _Par:
         self.punta = ""
         self.trabajo = 0
         self.latencia_ms = None
+        self.minando = False
         self.desde = 0.0
         self.autenticado = False
         self.activo = True
@@ -599,13 +600,23 @@ class ServidorP2P:
         """Altura, trabajo y punta propios para PING/PONG (así la tabla de pares no espera a un bloque)."""
         try:
             r = self.nodo.resumen()
-            return {"altura": r["altura"], "trabajo": r["trabajo"], "punta": r["punta"]}
+            return {"altura": r["altura"], "trabajo": r["trabajo"], "punta": r["punta"],
+                    "minando": bool(getattr(self.nodo, "minando", False))}
         except Exception:
             return {}
+
+    def adelantar_ping(self) -> None:
+        """Hace que cada hilo de lectura mande su PING en el siguiente tick (≤ 0,25 s) en vez de esperar el intervalo."""
+        with self._lock:
+            pares = list(self._pares.values())
+        for par in pares:
+            par.ultimo_ping = float("-inf")
 
     @staticmethod
     def _actualizar_resumen(par: _Par, msg: dict) -> None:
         """Campos opcionales; si faltan o son inválidos se ignoran (compatibilidad con pares sin resumen)."""
+        if type(msg.get("minando")) is bool:
+            par.minando = msg["minando"]
         altura, trabajo, punta = msg.get("altura"), msg.get("trabajo"), msg.get("punta")
         if (type(altura) is int and type(trabajo) is int and 0 <= altura < 10**9 and 0 <= trabajo < 16**64
                 and isinstance(punta, str) and len(punta) <= 128):
@@ -776,5 +787,5 @@ class ServidorP2P:
         with self._lock:
             pares = list(self._pares.values())
         return [{"id": p.id, "direccion": p.direccion, "altura": p.altura, "punta": p.punta, "trabajo": p.trabajo,
-                 "latencia_ms": p.latencia_ms, "estado": "sincronizando" if p.sincronizando else "conectado",
+                 "latencia_ms": p.latencia_ms, "minando": p.minando, "estado": "sincronizando" if p.sincronizando else "conectado",
                  "conectado_desde": p.desde, "saliente": p.saliente} for p in pares]
