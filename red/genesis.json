@@ -1,0 +1,29 @@
+{
+  "numero": 0,
+  "timestamp": 1796307110.6731782,
+  "transacciones": [],
+  "hash_anterior": "0000000000000000000000000000000000000000000000000000000000000000",
+  "raiz_merkle": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "nonce": 0,
+  "proponente": "génesis",
+  "recompensa": 0,
+  "cuentas": {
+    "LAB-EMILIO": {
+      "clave_publica": "53d5864b70eaaa0f9766b49ce4b74379252eb0188cdd38a896904dfcd175771a",
+      "saldo": 100
+    },
+    "LAB-DANA": {
+      "clave_publica": "bbb3a81825f87951ee2b33d36945cf6f0c6bac8d31116bb7174bf904f3d2143f",
+      "saldo": 100
+    }
+  },
+  "parametros": {
+    "consenso": "pow",
+    "recompensa": 10,
+    "confirmaciones": 6,
+    "red": "sellalo",
+    "nombre": "Red Sellalo",
+    "dificultad": 6
+  },
+  "hash": "ab37569ab043bf2dc895b04f3d5f8a4056e08548633ee7136ddb5c1faa38ae8a"
+}
