@@ -179,7 +179,7 @@ Ejemplo con dos laboratorios, `LAB-A` (PC 1, IP 192.168.1.10) y `LAB-B` (PC 2, I
    clave pública.
    ```bash
    python scripts/inicializar_red.py --lab LAB-A=data/LAB-A/clave.json --lab LAB-B=data/LAB-B/clave.json \
-       --salida red/genesis.json --dificultad 4 --nombre "Red Sellalo"
+       --salida red/genesis.json --dificultad 6 --nombre "Red Sellalo"
    ```
    Después copia `red/genesis.json` a la otra PC, en la misma ruta.
 3. **En cada PC**, arranca su nodo:

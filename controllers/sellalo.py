@@ -372,7 +372,10 @@ def _clave_publica_info(nodo: NodoCompleto) -> dict:
             archivo = ruta.replace(os.sep, "/")
     except ValueError:
         archivo = ruta.replace(os.sep, "/")
-    return {**meta, "archivo": archivo, "clave_en_claro_en_disco": nodo.clave_en_claro_en_disco(),
+    with open(ruta, "rb") as f:                      # huella del archivo cifrado tal como está en disco
+        sha256_archivo = hashlib.sha256(f.read()).hexdigest()
+    return {**meta, "archivo": archivo, "sha256_archivo": sha256_archivo,
+            "clave_en_claro_en_disco": nodo.clave_en_claro_en_disco(),
             **{k: base[k] for k in base}, "disponible": True}
 
 

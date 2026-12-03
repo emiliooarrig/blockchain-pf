@@ -372,6 +372,39 @@ fieldset.autores legend { padding: 0 6px; font-size: .82rem; font-weight: 600; }
 .chip .marca { width: 16px; height: 16px; margin-right: 4px; }
 .aviso { margin: 8px 0; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px dashed var(--border); color: var(--muted); font-size: .85rem; }
 .clave-panel { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+/* Campo de contraseña con botón para mostrarla/ocultarla dentro del propio campo */
+.campo { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.campo-clave { position: relative; }
+.campo-clave input { padding-right: 48px; }
+.btn-ojo {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: inline-grid; place-items: center; width: 36px; height: 32px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+  transition: color .15s, background .15s;
+}
+.btn-ojo:hover { color: var(--accent); background: var(--accent-soft); }
+.btn-ojo[aria-pressed="true"] { color: var(--accent); }
+/* Contraseña activa (en memoria de la pestaña) y hash del archivo de clave */
+.contrasena-activa { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+.contrasena-activa .subhead { margin-top: 0; }
+.activa-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.activa-fila > span { min-width: 0; }
+.activa-fila .activa-oculta { letter-spacing: .08em; }
+/* Diálogo de confirmación (Bloquear / Desconectar par) */
+.confirmacion {
+  width: min(440px, calc(100vw - 32px)); padding: 24px; margin: auto;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-top: 6px solid var(--bad);
+  border-radius: var(--radius); box-shadow: 0 24px 64px rgba(0, 0, 0, .35);
+  animation: anuncio-entrar .25s cubic-bezier(.2, .9, .3, 1.2);
+}
+.confirmacion::backdrop { background: rgba(8, 20, 40, .55); }
+.confirmacion h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.confirmacion p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.confirmacion-botones { justify-content: flex-end; margin-top: 20px; }
+.btn-peligro { background: var(--bad); border-color: var(--bad); color: var(--surface); box-shadow: none; }
+.btn-peligro:hover:not(:disabled) { background: var(--bad); border-color: var(--bad); filter: brightness(1.1); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .confirmacion { animation: none; } }
+.activa-fila .activa-visible { letter-spacing: normal; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
 .kv-plano { border-top: 0; padding-top: 0; margin-top: 8px; }
 .kv-plano dd { min-width: 0; }
 .consistencia { padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); border-left: 5px solid var(--muted); background: var(--surface-2); }

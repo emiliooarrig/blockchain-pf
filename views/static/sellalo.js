@@ -65,7 +65,10 @@
     const filas = e.pares.map((p) => {
       const [txt, cls] = estadoPar(p, e.nodo);
       const btn = h("button", { class: "btn btn-ghost btn-small", type: "button" }, "Desconectar");
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
+        const si = await confirmar({ titulo: `¿Desconectarte de ${p.id}?`, aceptar: "Sí, desconectar",
+          texto: `Dejarás de intercambiar bloques y sellos con el par ${p.id} (${p.direccion}) hasta que vuelvas a conectarlo.` });
+        if (!si) return;
         btn.disabled = true;
         enviar(null, `/pares/${encodeURIComponent(p.id)}/desconectar`, { metodo: "POST", json: {} });
       });
@@ -346,6 +349,9 @@
 
   function renderBotones(e) {
     const bl = bloqueado();
+    // Si el nodo pasa de desbloqueado a bloqueado (desde aquí, otra pestaña o la terminal), se olvida la contraseña.
+    if (bl && ui.estabaDesbloqueado) olvidarContrasena();
+    ui.estabaDesbloqueado = !bl;
     ponerDeshabilitado("btn-desbloquear", "", bl ? "" : "El nodo ya está desbloqueado.");
     ponerDeshabilitado("btn-bloquear", "", bl ? "El nodo ya está bloqueado." : "");
     ponerDeshabilitado("btn-conectar", "Desbloquea el nodo para conectarte a otros pares.");
@@ -498,10 +504,90 @@
     ev.preventDefault();
     const campo = $("#in-contrasena");
     const contrasena = campo.value;
-    campo.value = "";                      // nunca se conserva ni se guarda en el navegador
-    enviar($("#btn-desbloquear"), "/desbloquear", { metodo: "POST", json: { contrasena } });
+    campo.value = "";                      // el campo se vacía; sólo la variable en memoria de esta pestaña la recuerda
+    verCampo(false);
+    enviar($("#btn-desbloquear"), "/desbloquear", { metodo: "POST", json: { contrasena } }, () => {
+      activa.contrasena = contrasena; activa.visible = false; renderActiva();
+    });
   });
-  $("#btn-bloquear").addEventListener("click", (ev) => enviar(ev.currentTarget, "/bloquear", { metodo: "POST", json: {} }));
+  $("#btn-bloquear").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    const si = await confirmar({ titulo: "¿Bloquear el nodo?", aceptar: "Sí, bloquear",
+      texto: "Se detendrá el minado y se cerrarán todas las conexiones P2P. Para volver a firmar o conectarte tendrás que escribir otra vez la contraseña." });
+    if (si) enviar(btn, "/bloquear", { metodo: "POST", json: {} }, olvidarContrasena);
+  });
+
+  // Confirmación antes de una acción que corta la conexión. Diálogo propio (no los nativos del navegador): resuelve
+  // true sólo con el botón de aceptar; Esc, clic fuera o «Cancelar» resuelven false. El foco empieza en «Cancelar».
+  function confirmar({ titulo, texto, aceptar = "Sí, continuar", cancelar = "Cancelar" }) {
+    return new Promise((resolver) => {
+      const no = h("button", { class: "btn btn-ghost", type: "button" }, cancelar);
+      const si = h("button", { class: "btn btn-peligro", type: "button" }, aceptar);
+      const dlg = h("dialog", { class: "confirmacion", "aria-labelledby": "confirmacion-titulo", "aria-describedby": "confirmacion-texto" },
+        h("h2", { id: "confirmacion-titulo" }, titulo),
+        h("p", { id: "confirmacion-texto" }, texto),
+        h("div", { class: "row-buttons confirmacion-botones" }, no, si));
+      const foco = document.activeElement;
+      no.addEventListener("click", () => dlg.close("no"));
+      si.addEventListener("click", () => dlg.close("si"));
+      dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close("no"); });   // clic en el fondo
+      dlg.addEventListener("close", () => {
+        dlg.remove();
+        if (foco && document.contains(foco)) foco.focus({ preventScroll: true });
+        resolver(dlg.returnValue === "si");
+      });
+      document.body.append(dlg);
+      dlg.showModal();
+      no.focus();
+    });
+  }
+
+  // Ojo del campo: alterna entre texto oculto y visible lo que se está escribiendo.
+  function verCampo(visible) {
+    const campo = $("#in-contrasena"), b = $("#btn-ver-contrasena");
+    campo.type = visible ? "text" : "password";
+    const txt = visible ? "Ocultar la contraseña" : "Mostrar la contraseña";
+    b.setAttribute("aria-pressed", String(visible)); b.setAttribute("aria-label", txt); b.setAttribute("title", txt);
+    b.replaceChildren(icoOjo(visible));
+  }
+  $("#btn-ver-contrasena").addEventListener("click", () => {
+    const campo = $("#in-contrasena");
+    verCampo(campo.type === "password");
+    campo.focus({ preventScroll: true });
+  });
+  verCampo(false);
+
+  // ---- Contraseña activa: la última con la que esta pestaña desbloqueó el nodo (sólo en memoria).
+  const activa = { contrasena: null, visible: false, hash: null };
+  function olvidarContrasena() { activa.contrasena = null; activa.visible = false; renderActiva(); }
+  function renderActiva() {
+    const t = $("#activa-texto"), b = $("#btn-ver-activa");
+    if (activa.contrasena === null) {
+      t.textContent = bloqueado() ? "Nodo bloqueado: no hay contraseña activa."
+                                  : "No disponible en esta pestaña: se desbloqueó antes de cargarla. Bloquea y desbloquea para verla.";
+      t.className = "muted small";
+      b.hidden = true;
+    } else {
+      t.textContent = activa.visible ? activa.contrasena : "•".repeat(Math.min(Math.max(activa.contrasena.length, 8), 24));
+      t.className = `mono wrap ${activa.visible ? "activa-visible" : "activa-oculta"}`;
+      b.hidden = false;
+      b.textContent = activa.visible ? "Ocultar" : "Ver en texto plano";
+      b.setAttribute("aria-pressed", String(activa.visible));
+    }
+    $("#activa-hash").textContent = activa.hash || "–";
+  }
+  $("#btn-ver-activa").addEventListener("click", () => { activa.visible = !activa.visible; renderActiva(); });
+
+  function icoOjo(tachado) {
+    const NS = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(NS, "svg");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor",
+      "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" })) s.setAttribute(k, v);
+    const trazos = ["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"];
+    if (tachado) trazos.push("M4 4l16 16");
+    for (const d of trazos) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); s.append(p); }
+    return s;
+  }
 
   $("#form-par").addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -661,6 +747,8 @@
     const c = $("#clave-contenido");
     if (!r.ok) { c.replaceChildren(aviso(msgRuta(r, "La protección de la clave"))); return; }
     const d = r.data, k = d.kdf || {}, ci = d.cifrado || {};
+    activa.hash = d.sha256_archivo || null;
+    renderActiva();
     const mem = k.n && k.r ? 128 * k.n * k.r : null;
     const memTxt = mem ? (mem >= 1048576 ? `${(mem / 1048576).toFixed(0)} MiB` : `${(mem / 1024).toFixed(0)} KiB`) : "–";
     const fila = (a, b) => [h("dt", {}, a), h("dd", { class: "mono wrap" }, b)];

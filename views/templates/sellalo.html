@@ -49,14 +49,32 @@
     <p class="que-hacer"><strong>Qué hacer aquí:</strong> Escribe la contraseña de tu laboratorio para poder firmar y conectarte.</p>
     <p class="section-hint">La clave privada de este laboratorio está cifrada en disco. Desbloquéala para firmar sellos, minar y conectarte a la red.</p>
     <form id="form-desbloquear" class="form form-grid">
-      <label>Contraseña del laboratorio
-        <input id="in-contrasena" name="contrasena" type="password" autocomplete="current-password" required>
-      </label>
+      <div class="campo">
+        <label for="in-contrasena">Contraseña del laboratorio</label>
+        <div class="campo-clave">
+          <input id="in-contrasena" name="contrasena" type="password" autocomplete="current-password" required>
+          <button class="btn-ojo" type="button" id="btn-ver-contrasena" aria-controls="in-contrasena" aria-pressed="false"
+                  aria-label="Mostrar la contraseña" title="Mostrar la contraseña"></button>
+        </div>
+      </div>
       <div class="row-buttons">
         <button class="btn" type="submit" id="btn-desbloquear">Desbloquear</button>
         <button class="btn btn-ghost" type="button" id="btn-bloquear">Bloquear</button>
       </div>
     </form>
+    <div class="contrasena-activa" id="contrasena-activa">
+      <h3 class="subhead">Contraseña activa</h3>
+      <p class="small muted">Sólo esta pestaña la recuerda, en memoria, desde que desbloqueaste; se olvida al bloquear o recargar la página.</p>
+      <dl class="kv kv-plano">
+        <dt>Contraseña</dt>
+        <dd class="activa-fila">
+          <span class="mono wrap" id="activa-texto">–</span>
+          <button class="btn btn-ghost btn-small" type="button" id="btn-ver-activa" aria-pressed="false" aria-controls="activa-texto" hidden>Ver en texto plano</button>
+        </dd>
+        <dt>SHA-256 del archivo de clave</dt>
+        <dd class="mono wrap" id="activa-hash">–</dd>
+      </dl>
+    </div>
     <div class="clave-panel" id="clave-panel">
       <h3 class="subhead">R3 · Protección de la clave</h3>
       <p class="small muted">La clave privada se guarda cifrada con AES-256-GCM, con una llave derivada de tu contraseña mediante scrypt (lenta y costosa en memoria a propósito).

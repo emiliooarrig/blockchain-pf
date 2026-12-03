@@ -2,7 +2,7 @@
 
 Uso:
     python scripts/inicializar_red.py --lab LAB-A=data/LAB-A/clave.json --lab LAB-B=data/LAB-B/clave.json \
-        --salida red/genesis.json [--saldo 100] [--recompensa 10] [--dificultad 4] [--nombre "Red Sellalo"] [--forzar]
+        --salida red/genesis.json [--saldo 100] [--recompensa 10] [--dificultad 6] [--nombre "Red Sellalo"] [--forzar]
 
 Sólo se leen las claves públicas (no hace falta ninguna contraseña). El archivo resultante se copia a todas las PCs.
 """
@@ -21,7 +21,7 @@ from models.pow import DIF_MAX, DIF_MIN  # noqa: E402
 from models.validacion import revisar_genesis  # noqa: E402
 
 CONFIRMACIONES = 6
-DIFICULTAD = 4   # dificultad PoW fija de la red (AUD-004): todo bloque debe usar exactamente esta
+DIFICULTAD = 6   # dificultad PoW fija de la red (AUD-004): todo bloque debe usar exactamente esta
 
 
 def construir_genesis(labs: list[str], saldo: int, recompensa: int, nombre: str, timestamp: float | None = None,
